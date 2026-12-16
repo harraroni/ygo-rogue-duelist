@@ -63,6 +63,34 @@ class AdviceTest(unittest.TestCase):
         self.run.update(selected=[3],card_marks={str(dragon):1})
         self.assertEqual(suggest(self.run,dict(source='relic_offer'),{})[0]['key'],'ankh')
 
+    def test_planner_snapshot(self):
+        request = dict(source='shop',visible=[0,1,2,3],cart=[0],preview=True)
+        before = deepcopy(self.run)
+        with patch('pack_odds.inspect_pack',return_value=[dict(id=pot,chance=.75),dict(id=hole,chance=.5,locked=True)]):
+            data = suggest(self.run,request,{})
+        self.assertEqual(data['budget'],45)
+        self.assertEqual(data['stock'],[1,2,3])
+        self.assertEqual(data['odds'],{3:{pot:.75}})
+        self.assertIn(2,data['relics'])
+        self.assertEqual(data['identities'][dragon],g.limit_identity(dragon))
+        self.assertEqual(before,self.run)
+        self.run.update(artifacts=['cursed_blood_toll','cursed_cursed_restock'],lp=350)
+        data = suggest(self.run,request,{})
+        self.assertTrue(data['blocked'])
+        self.assertEqual(data['budget'],19)
+
+    def test_whole_pack_preview(self):
+        import random
+        request = dict(source='shop',visible=[3],cart=[],preview=True)
+        state = random.getstate()
+        rolls = suggest(self.run,request,{})['samples'][3]
+        self.assertEqual(rolls,suggest(self.run,request,{})['samples'][3])
+        self.assertEqual(state,random.getstate())
+        self.assertEqual(len(rolls),8)
+        for roll in rolls:
+            self.assertEqual(len(roll),9)
+            self.assertEqual(len(set(map(g.print_identity,roll))),9)
+
     def test_pack_odds(self):
         with patch('pack_odds.inspect_pack',return_value=[dict(id=pot,chance=1,locked=True)]):
             self.assertEqual(self.picks([3]),[])

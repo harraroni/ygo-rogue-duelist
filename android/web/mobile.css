@@ -5701,14 +5701,14 @@ button.deck-bar-box.on{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px 
 @media(max-width:700px){#app .deck-rework>header>.tools:has([data-do=auto-build]){flex-wrap:wrap}}
 
 /* Solo deck advice never replaces the shop's selection checkmarks. */
-button.deck-advice-btn{color:#ffe4a2;border:1px solid #dfaf56;min-height:32px;padding:4px 9px}
+button.deck-advice-btn{color:#a8fff7;border:1px solid #36e9de;min-height:32px;padding:4px 9px}
 .shop-advice{width:min(440px,78vw);max-width:100%;text-align:left}
 .shop-advice ol{padding-inline-start:24px}
 .shop-advice li{margin:12px 0;line-height:1.4}
-.shop-advice b,.shop-advice li::marker{color:#ffdf94}
-.product-art[data-shop-rank],article:has(>.deck-advice-note){outline:2px solid #ffca56;outline-offset:-2px}
-.product-art[data-shop-rank]::after{content:attr(data-shop-rank);position:absolute;left:50%;top:3px;transform:translateX(-50%);z-index:5;pointer-events:none;background:#ffda80;color:#241c10;font:bold 14px/22px sans-serif;text-align:center;border-radius:50%;width:22px;box-shadow:0 1px 4px #000}
-:is(.relic-offer,.cursed-options) article>.deck-advice-note{background:#332612;color:#ffe4a2;padding:5px 8px;border-radius:5px;margin:4px 0;font-size:13px;line-height:1.3}
+.shop-advice b,.shop-advice li::marker{color:#8bfff4}
+.product-art[data-shop-rank],article:has(>.deck-advice-note){outline:2px solid #26ffec;outline-offset:-2px}
+.product-art[data-shop-rank]>.shop-rank-badge{position:absolute;left:50%;top:3px;transform:translateX(-50%);z-index:5;pointer-events:none;background:#26ffec;color:#002828;font:bold 14px/22px sans-serif;text-align:center;border-radius:50%;width:22px;box-shadow:0 1px 4px #000}
+:is(.relic-offer,.cursed-options) article>.deck-advice-note{background:#073738;color:#a8fff7;padding:5px 8px;border-radius:5px;margin:4px 0;font-size:13px;line-height:1.3}
 :is(.relic-offer,.cursed-reward)>footer:has(.deck-advice-btn){display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 .relic-offer-options article>h3{scroll-margin-top:62px}
 .relic-offer-options article>.deck-advice-note{flex:none}
@@ -5731,10 +5731,28 @@ button.deck-advice-btn{color:#ffe4a2;border:1px solid #dfaf56;min-height:32px;pa
  #app .deck-rework>header>.tools:has([data-do=auto-build]){gap:3px}
  #app .deck-rework>header>.tools:has([data-do=auto-build])>button:has(svg){width:34px;min-width:34px}
  #app .deck-rework>header>.tools>[data-do=auto-build]{padding-inline:5px}
- .product-art[data-shop-rank]::after{top:50%;transform:translate(-50%,-50%)}
+ .product-art[data-shop-rank]>.shop-rank-badge{top:50%;transform:translate(-50%,-50%)}
 }
 @media(orientation:portrait) and (max-width:355px){
  #app .deck-rework>header>.tools:has([data-do=auto-build]){gap:2px}
  #app .deck-rework>header>.tools:has([data-do=auto-build]) .deck-lp{flex-direction:column;align-items:center;font-size:12px;gap:0}
  #app .deck-rework>header>.tools:has([data-do=auto-build])>button:has(svg){width:33px;min-width:33px}
 }
+
+.auto-build .build-settings label{display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}
+.auto-build .build-settings :is(select,input[type=number]){margin-left:auto;min-width:0}
+.auto-build .build-settings input[type=number]{width:6em}
+.auto-build :is(summary,button),.shop-advice{overflow-wrap:anywhere;white-space:normal}
+.auto-build,.shop-advice{box-sizing:border-box;min-width:0}
+@media (max-width:480px){
+ .auto-build .build-actions>*{flex:1 1 120px;min-width:0}
+ .auto-build .build-lists{grid-template-columns:minmax(0,1fr)}
+ .auto-build .build-settings label{font-size:14px;flex-wrap:nowrap;line-height:1.35}
+ .auto-build .build-settings{margin-bottom:12px}
+ .auto-build .build-settings input[type=checkbox]{margin:0}
+ .auto-build .build-settings :is(select,input[type=number]){max-width:60%}
+ .auto-build .build-actions button,.auto-build summary{min-height:44px;box-sizing:border-box}
+}
+
+.auto-build .trial-hint{display:block;margin:8px 0 16px;line-height:1.4}
+.auto-build :is([data-build=trials],[data-build=stop]){width:100%;min-height:44px;margin-top:10px}

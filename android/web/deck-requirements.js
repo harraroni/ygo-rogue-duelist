@@ -20,6 +20,8 @@ const groups=[pieces,messages,sarcophagi,['Contract with Exodia','Exodia Necross
 
 // Explicit dependencies avoid treating incidental quotes, tokens or opponent cards as requirements.
 const required={
+ 'Dark Scorpion Combination':['Don Zaloog','Dark Scorpion - Cliff the Trap Remover','Dark Scorpion - Chick the Yellow','Dark Scorpion - Gorg the Strong','Dark Scorpion - Meanae the Thorn'],
+ 'Mustering of the Dark Scorpions':['Don Zaloog'],
  'Archlord Zerato':['Warrior of Zera','The Sanctuary in the Sky'],
  'Mazera DeVille':['Warrior of Zera','Pandemonium'],
  'Blue-Eyes Shining Dragon':['Blue-Eyes Ultimate Dragon'],'Mirage Knight':['Dark Flare Knight'],
@@ -75,7 +77,7 @@ for(const n of ['De-Fusion','Centrifugal Field','Supply'])tests[n]=fusion;
 for(const n of ['Amazoness Archers','Amazoness Spellcaster','Amazoness Village','Dramatic Rescue'])tests[n]=x=>monster(x)&&x.c.name.includes('Amazoness');
 for(const n of ['Fuhma Shuriken','Ninjitsu Art of Decoy','Ninjitsu Art of Transformation'])tests[n]=x=>monster(x)&&x.c.name.includes('Ninja');
 
-function matchesRitual(s,m,has){
+export function matchesRitual(s,m,has){
  if(!ritual(s)||s.mon||!ritual(m)||!m.mon)return false;
  if(has('unbound_rite'))return true;
  const id=s.c.ritual_for??s.c.randomized?.ritual_for;
@@ -93,7 +95,7 @@ function trait(name){
  return x=>x.c.race===name.replace(/-Type$/,'')||x.c.attribute===name;
 }
 
-function fusionMaterials(x){
+export function fusionMaterials(x){
  const fields=x.c.materials??x.c.randomized?.materials;
  if(fields?.length>=2)return fields.map(({k,v,set})=>{
   const match={
@@ -139,6 +141,27 @@ function sumMaterials(options,target,min,max,weights,exact){
   }
  }
  return null;
+}
+
+// Effects with a named card that must be on our side of the field.
+export function fieldNames(x){
+ if(['Dark Magic Attack','Thousand Knives','Burst Stream of Destruction','Inferno Fire Blast',
+  'The Flute of Summoning Dragon','Amplifier','Ojama Delta Hurricane!!','Huge Revolution',
+  'Dark Scorpion Combination','Cyclon Laser','Tornado Wall','Royal Tribute'].includes(x.c.name))
+  return required[x.c.name];
+ return [];
+}
+
+export function dependencyKinds(x){
+ const n=x.c.name,kinds=[];
+ if(x.extra)kinds.push('Extra Deck recipe');
+ if(ritual(x))kinds.push('Ritual pair');
+ if(spell(x))kinds.push('Fusion target');
+ if(required[n])kinds.push(...required[n]);
+ if(tests[n]||['Insect Imitation','Metamorphosis'].includes(n))kinds.push('specific target');
+ if(x.needs&&!ritual(x))kinds.push('restricted summon');
+ if(x.tribute&&!x.needs)kinds.push('tribute');
+ return kinds.concat(x.support.map(r=>r.count+' × '+r.label));
 }
 
 export function makePlanner(run,available,legal,include,extraLimit){
@@ -288,6 +311,21 @@ export function makePlanner(run,available,legal,include,extraLimit){
     if(Object.hasOwn(tests,name)){
      const target=pick(tests[name],'a compatible target');
      if(name==='Masked Beast Des Gardius')pick(simple,'a second tribute',new Set([target]));
+    }
+    for(const rule of x.support||[]){
+     const usedTargets=new Set();
+     for(let i=0;i<rule.count;i++){
+      pick(y=>rule.test(y.c)&&(!['Machine Duplication','Delta Attacker'].includes(name)||!i||y.key===[...usedTargets][0].key),
+       rule.label,usedTargets);
+     }
+    }
+    if(name==='Insect Imitation'){
+     const target=pick(y=>material(y)&&y.c.race==='Insect'&&available.some(z=>material(z)&&level(z)+1===level(y)),'an Insect one Level higher');
+     pick(y=>material(y)&&level(y)+1===level(target),'a tribute one Level lower');
+    }
+    if(name==='Metamorphosis'){
+     const target=pick(y=>fusion(y)&&available.some(z=>material(z)&&level(z)===level(y)),'a matching Fusion');
+     pick(y=>material(y)&&level(y)===level(target),'a matching tribute');
     }
     if(!x.mon)return;
     if(/must (?:first )?be Pendulum Summoned/i.test(d))fail('Cannot verify required Pendulum Scales.');

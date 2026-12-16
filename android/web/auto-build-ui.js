@@ -1,10 +1,11 @@
 import {styles,buildDeck} from './auto-build.js';
+import {deckMinimum,deckMaximum} from './deck-minimum.js';
 
 // Keep locks and undo tied to physical pool positions, including duplicate and golden copies.
 let session;
-export function openBuilder({run,character,cards,relics,dialog,modal,esc,load}){
+export function openBuilder({run,character,cards,relics,dialog,modal,esc,load,content}){
  const signature=JSON.stringify([run.started_at,run.character,run.pool]);
- if(session?.signature!==signature)session={signature,locks:new Set(),style:styles[0]};
+ if(session?.signature!==signature)session={signature,locks:new Set(),style:styles[0],prefs:{sizeMode:"Automatic",risk:"Balanced",combos:true,avoid:true,relicPriority:true,customSize:deckMinimum(run,character)}};
  const s=session,old=new Set(run.selected);
  const label=i=>esc(cards[i].name);
  const quantity=(n,type)=>n+' '+type+(n===1?'':'s');
@@ -12,25 +13,88 @@ export function openBuilder({run,character,cards,relics,dialog,modal,esc,load}){
  const button=(id,text)=>'<button type="button" data-build="'+id+'">'+text+'</button>';
  function show(){
   const options=styles.map(name=>'<option '+(name===s.style?'selected':'')+'>'+name+'</option>').join('');
+  const prefs=s.prefs;
+  const select=(key,choices)=>'<select name="'+key+'">'+choices.map(t=>'<option '+(t===prefs[key]?'selected':'')+'>'+t+'</option>').join('')+'</select>';
+  const toggle=(key,label)=>'<label><input type="checkbox" name="'+key+'" '+(prefs[key]?'checked':'')+'> '+label+'</label>';
   dialog('Auto Build',`<section class="auto-build">
    <div class="build-actions"><select aria-label="Strategy">${options}</select>
    ${button('locks','Lock cards ('+s.locks.size+')')}${s.undo?button('undo','Undo Auto Build'):''}</div>
+   <details class="build-settings" ${s.expanded?'open':''}><summary>Advanced options</summary>
+    <label>Deck size ${select('sizeMode',['Automatic','Minimum','Custom'])}</label>
+    ${prefs.sizeMode==='Custom'?'<label>Main Deck cards <input type="number" name="customSize" min="'+deckMinimum(run,character)+'" max="'+deckMaximum(run,character)+'" value="'+prefs.customSize+'"></label>':''}
+    <label>Consistency ${select('risk',['Reliable','Balanced','Risky'])}</label>
+    ${toggle('relicPriority','Prioritise relic synergy')}${toggle('combos','Prioritise combinations')}${toggle('avoid','Avoid unsupported spells and traps')}
+   </details>
    <div class="build-result" aria-live="polite">Evaluating decks…</div></section>`);
   const root=modal.querySelector('.auto-build'),output=root.querySelector('.build-result');
-  root.querySelector('select').onchange=e=>{s.style=e.target.value;show()};
+  root.querySelector('select').onchange=e=>{stop();s.style=e.target.value;show()};
+  const panel=root.querySelector('.build-settings');
+  panel.ontoggle=()=>{if(panel.isConnected)s.expanded=panel.open};
+  panel.onchange=({target:t})=>{
+   if(!t.name)return;
+   prefs[t.name]=t.type==='checkbox'?t.checked:t.type==='number'?Number(t.value):t.value;
+   stop();s.expanded=true;show();
+  };
   let result;
+  let worker,timer;
+  function stop(){
+   clearTimeout(timer);worker?.terminate();worker=null;
+   modal.removeEventListener('close',stop);
+  }
+  const abort=()=>{stop();if(root.isConnected)preview()};
+  function trials(){
+   if(worker||!result)return;
+   const original=result;
+   output.innerHTML='<p>Preparing CPU matches…</p>'+button('stop','Stop testing');
+   try{
+    worker=new Worker(new URL('./deck-trial-worker.js',import.meta.url),{type:'module'});
+    modal.addEventListener('close',stop,{once:true});
+    const current=worker;
+    timer=setTimeout(()=>{stop();preview('Trials timed out. Kept your original preview.')},45000);
+    worker.onerror=()=>{if(current!==worker)return;stop();preview('Trials unavailable. Kept your original deck preview.')};
+    worker.onmessage=async ({data})=>{
+     if(current!==worker)return;
+     if(!root.isConnected){stop();return}
+     if(data.ready){
+      try{
+       const {loadDuelResources}=await import('./engine.js');
+       const resources=await loadDuelResources();
+       if(current!==worker)return;
+       current.postMessage({run,character,cards,relics,style:s.style,locks:[...s.locks],settings:prefs,baseline:result,
+        resources,catalog:content.cpuDecks,allCards:[...content.cards,...content.tokenCards]});
+      }catch(e){if(current===worker){stop();preview('Could not load practice duels. Kept your original preview.')}}
+      return;
+     }
+     if(data.done){output.querySelector('p').textContent='CPU matches · '+data.done+' / '+data.total;return}
+     stop();result=data.result||original;preview(data.notice);
+    };
+
+   }catch(e){stop();preview('Could not start trials. Kept your original preview.')}
+  }
+  function metrics(){
+   return '<p>'+ (result.monsters+result.spells+result.traps)+' Main · '+result.extra+' Extra</p><p>'+result.rate+'% reliable starts'+
+    (result.synergy==null?'':' · '+result.synergy+'% synergy')+'<br><small>Estimates from 1,000 hands and deck support</small></p>';
+  }
+  function breakdown(){
+   const m=result.metrics;
+   return '<details><summary>Deck ratings</summary><p>Offense '+m.offense+' · Defense '+m.defense+
+    '<br>Resources '+m.resources+' · Recovery '+m.recovery+'<br>Dead-card risk '+m.risk+
+    '</p><small>Estimated scores out of 100. Lower risk is better.</small></details>';
+  }
   function summary(){
    const {plan,strength,weakness}=result.report;
    dialog(result.mode+' · Deck summary',`<section class="auto-build">
-    <p><b>Strategy</b> ${plan}</p><p><b>Strength</b> ${strength}</p>
-    <p><b>Watch for</b> ${weakness}</p></section>`);
+    ${metrics()}<p><b>Strategy</b> ${plan}</p><p><b>Strength</b> ${strength}</p>
+    <p><b>Watch for</b> ${weakness}</p>${breakdown()}</section>`);
   }
   root.onclick=e=>{
    const action=e.target.closest('[data-build]')?.dataset.build;
-   if(action==='locks')lockScreen();
+   if(action==='trials')trials();
+   if(action==='stop')abort();
+   if(action==='locks'){stop();lockScreen()}
    if(action==='summary')summary();
    if(action==='undo'||action==='apply'&&result){
-    root.querySelectorAll('button,select').forEach(b=>b.disabled=true);
+    stop();root.querySelectorAll('button,select,input').forEach(b=>b.disabled=true);
     load(action==='undo'?s.undo:result.selected).then(()=>{
      s.undo=action==='undo'?null:[...old];
      if(action==='apply')summary();
@@ -40,18 +104,26 @@ export function openBuilder({run,character,cards,relics,dialog,modal,esc,load}){
   setTimeout(()=>{
    if(!root.isConnected)return;
    try{
-    result=buildDeck(run,character,cards,relics,s.style,[...s.locks]);
+    result=buildDeck(run,character,cards,relics,s.style,[...s.locks],prefs);
+    preview();
+   }catch(err){output.textContent=err.message}
+  },20);
+  function preview(notice=''){
+    const t=result.trials;
     const next=new Set(result.selected),added=result.selected.filter(i=>!old.has(i)),removed=run.selected.filter(i=>!next.has(i));
     output.innerHTML=`<h3>${result.mode} · Strength ${result.score}/100</h3>
-     <p>${result.rate}% playable starts in 1,000 sample hands · Estimates only</p>
-     <p>${quantity(result.monsters,'Monster')} · ${quantity(result.spells,'Spell')} · ${quantity(result.traps,'Trap')} · ${result.extra}&nbsp;Extra</p>
+     ${metrics()}
+     <p>${quantity(result.monsters,'Monster')} · ${quantity(result.spells,'Spell')} · ${quantity(result.traps,'Trap')}</p>
      <div class="build-actions">${added.length||removed.length?button('apply','Apply Deck'):button('summary','Already selected · Summary')} ${button('cancel','Cancel')}</div>
      <details><summary>View changes · +${added.length} / −${removed.length}</summary>
      <div class="build-lists"><div>Added<ul>${list(added)}</ul></div><div>Removed<ul>${list(removed)}</ul></div></div></details>
-     <details><summary>Full deck</summary><ul>${list(result.selected)}</ul></details>`;
+     <details><summary>Full deck</summary><ul>${list(result.selected)}</ul></details>
+     ${breakdown()}
+     ${notice?'<p>'+esc(notice)+'</p>':''}
+     ${t?'<p>Compared '+t.count+' builds · '+(t.changed?'Switched from '+t.initial+' to '+t.wins+' points':'Kept the original at '+t.wins+' points')+' in '+t.games+' games against Tier '+t.tier+' CPUs. Draws count half.</p>':button('trials','Test against CPU')}
+     <small class="trial-hint">Up to 18 practice duels. Both sides start with 8,000 LP and no relics. Your run is unchanged.</small>`;
     output.querySelector('[data-build="cancel"]').onclick=()=>modal.close();
-   }catch(err){output.textContent=err.message}
-  },20);
+  }
  }
  function lockScreen(){
   dialog('Lock cards',`<section class="auto-build"><div class="build-actions">

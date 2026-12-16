@@ -7,6 +7,7 @@ import relic_affinity as affinity
 import shop_rewards as rewards
 import payment
 import pack_odds
+import random
 
 
 def relic_tests(run):
@@ -197,6 +198,32 @@ def suggest(run, request, profile):
             ids.update(odds[i])
         elif x['kind']=='single':
             ids.update(x.get('bundle') or [x['id']])
+
+    # The mobile/web client applies the same physical-card planner as Auto Build.
+    # Keep payment, unlocks, pack inclusion odds and relic scoring authoritative here.
+    if request.get('preview'):
+        budget = (run['lp']-1)//payment.LP_PER_COIN if payment.in_lp(run) else run['gold']
+        relics = {i:deck.relic(x['id'],matches[x['id']]) for i,x in stock.items() if x['kind']=='artifact'}
+        import challenge_levels
+        opening = 1 if rules.has(run,'rulebook') else 5+game.amount(run,'opening')
+        hand = challenge_levels.curse_opening_hand(run,rules.opening(run,opening))
+        candidates = ids.union(run['pool'])
+        # Independent preview stream. Never consume the campaign RNG or inspect future pulls.
+        samples = {}
+        for i in odds:
+            pid = stock[i]['id']
+            try:
+                draw = game.pack_sampler(pid,profile)
+                rng = random.Random(f"preview/{pid}/{run.get('round',0)}")
+                rolls = [draw(rng) for _ in range(8)]
+                if all(cid in odds[i] for roll in rolls for cid in roll):
+                    samples[i] = rolls
+            except ValueError:
+                continue
+        return dict(stock=list(stock), odds=odds, samples=samples, fits=deck.cards_for_sale(ids,owned), hand=hand,
+                    affinity={i:sum(bool(t(game.BY_ID[i])) for t in deck.tests) for i in candidates if i in game.BY_ID},
+                    identities={i:game.limit_identity(i) for i in ids.union(run['pool']) if i in game.BY_ID},
+                    budget=budget-spent, relics=relics, one=one, blocked=blocked)
 
     # Greedy shortlist. Reprice the remaining choices after each pick, without buying or opening anything.
     result = []

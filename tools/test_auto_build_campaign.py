@@ -23,21 +23,27 @@ with patch.object(storage, 'profile', return_value=profile), patch.object(storag
 
 script = """
 import {readFileSync} from 'node:fs';
+import {deckMinimum} from './android/web/deck-minimum.js';
 import {buildDeck,styles} from './android/web/auto-build.js';
 const {cards,characters}=JSON.parse(readFileSync('android/web/content.json'));
 const byId=new Map(cards.map(c=>[c.id,c]));
 const runs=JSON.parse(readFileSync(0,'utf8'));
+let expanded=0;
+const sizes=new Set();
 const results=runs.map(r=>styles.map(style=>{
  const pool=r.pool.map(id=>byId.get(id));
  try{
-  const {selected}=buildDeck(r,characters[r.character],pool,{},style);
+  const {selected,extra}=buildDeck(r,characters[r.character],pool,{},style);
   if(new Set(selected).size!==selected.length)throw Error('A pool index was selected twice');
+  if(selected.length-extra>deckMinimum(r,characters[r.character]))expanded++;
+  sizes.add(selected.length-extra);
   return selected;
  }catch(e){
   if(style!==styles[0]&&e.message.startsWith('Too few matching cards'))return null;
   throw Error('Character '+r.character+', '+style+': '+e.message);
  }
 }));
+console.error('Larger than minimum:',expanded,'Main Deck sizes:',Array.from(sizes).sort((a,b)=>a-b));
 console.log(JSON.stringify(results));
 """
 result = subprocess.run(['node','--input-type=module','-e',script], cwd=root,

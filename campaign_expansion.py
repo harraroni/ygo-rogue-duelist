@@ -295,11 +295,12 @@ def install(g):
   if run.get('stage')=='gameover':storage.clear_run(run['_save_slot'])
   else:storage.write(storage.run_path(run['_save_slot']),run)
  def open_pack(name,rng=random):
+  return pack_sampler(name,storage.profile())(rng)
+ def pack_sampler(name,profile):
   p=PACK_BY_ID.get(name) or next((p for p in PACKS if p['name']==name and p['region']=='EN'),None)
   if not p:raise ValueError('Unknown booster')
   # Expanded draft boosters: nine cards even for five-card OCG originals,
   # otherwise four packs cannot reliably make a legal 20-card draft.
-  profile=storage.profile()
   if not unlocks.available('pack',p['id'],profile):raise ValueError('This booster is still locked. See Collection unlocks.')
   # A card the game does not have (a mod's pack still naming a card the mod removed: Dragunfire's mod, Dec 14, "it stops
   # him from starting a run") is left out instead of stopping the run with a KeyError.
@@ -309,7 +310,7 @@ def install(g):
   basic=[cid for cid in set(common if p.get('draft_only') else common+rare+[c for c in p.get('starter_support',[]) if known(c)]) if g.normal_starter(cid)]
   # A mod pack with its own slots or size (mod_shop.py).
   import mod_shop
-  if mod_shop.custom(p):return mod_shop.open_pack(p,rng,profile)
+  if mod_shop.custom(p):return lambda rng:mod_shop.open_pack(p,rng,profile)
   if not basic and not p.get('shop_only'):raise ValueError('Booster has no playable starter monsters.')
   # Reserve the premium slot first; exclude already-pulled identities everywhere.
   def unique(pool):
@@ -321,17 +322,19 @@ def install(g):
   common,rare,basic=unique(common),unique(rare),unique(basic)
   all_cards=unique(common+rare+basic)
   if len(all_cards)<9:raise ValueError('Booster needs at least nine different cards.')
-  premium=card_rarity.choose(rare or common,rng,p.get('rarity_weights'));used={g.print_identity(premium)}
-  starters=[cid for cid in basic if g.print_identity(cid) not in used]
-  count=max(0,min(3,len(basic))-int(g.normal_starter(premium)))
-  pulls=card_rarity.sample(starters,min(count,len(starters)),rng)
-  used.update(g.print_identity(cid) for cid in pulls)
-  while len(pulls)<8:
-   available=[cid for cid in common if g.print_identity(cid) not in used]
-   if not available:available=[cid for cid in all_cards if g.print_identity(cid) not in used]
-   # A pack's rarity_weights also tune its common draws, e.g. Polymerization in fusion packs.
-   cid=card_rarity.choose(available,rng,p.get('rarity_weights'));pulls.append(cid);used.add(g.print_identity(cid))
-  return pulls+[premium]
+  def draw(rng):
+   premium=card_rarity.choose(rare or common,rng,p.get('rarity_weights'));used={g.print_identity(premium)}
+   starters=[cid for cid in basic if g.print_identity(cid) not in used]
+   count=max(0,min(3,len(basic))-int(g.normal_starter(premium)))
+   pulls=card_rarity.sample(starters,min(count,len(starters)),rng)
+   used.update(g.print_identity(cid) for cid in pulls)
+   while len(pulls)<8:
+    available=[cid for cid in common if g.print_identity(cid) not in used]
+    if not available:available=[cid for cid in all_cards if g.print_identity(cid) not in used]
+    # A pack's rarity_weights also tune its common draws, e.g. Polymerization in fusion packs.
+    cid=card_rarity.choose(available,rng,p.get('rarity_weights'));pulls.append(cid);used.add(g.print_identity(cid))
+   return pulls+[premium]
+  return draw
  def route_choices(run,rng=random,avoid=()):
   """Who routes() may offer on run['round']; avoid keeps a stretch's planned boss out of its ordinary duels."""
   rd=run['round'];boss=run_timeline.is_boss(run);tutorial=deck_round(run)==0 and not run.get('loop')
@@ -1529,6 +1532,7 @@ def install(g):
   return _out
  for name in ['acquire_relic','load_run','save','open_pack','new_run','copy_deck','engine_deck','routes','prepare_duel','opponent_deck','rewards','finish_duel','restock','reroll_price','reroll_shop','lock_relic','banish_relic','shop_relic_pool','sell_relic','buy','buy_many','roll_misprints','unlock_text','unlock_rule','update_profile','route_choices','boss_curse_block','amount','fixed_start_lp','fusion_cards']:
   setattr(g,name,locals()[name])
+ g.pack_sampler=pack_sampler
  g.banish_price=banish_price
  g.shackles_stock,g.destiny_stock=shackles_stock,destiny_stock  # the Tag shop tests read the bonus stock (2026-12-07)
  g.bounty_complete=bounty_complete

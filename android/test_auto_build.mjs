@@ -13,7 +13,7 @@ const pool=[...packageCards,dragon,...['Needle Worm','Morphing Jar','Ookazi','Sp
 const run={pool:pool.map(c=>c.id),selected:[3,8],artifacts:[],round:0};
 const original=JSON.stringify(run);
 for(const style of styles){
- const build=()=>buildDeck(run,{},pool,{},style,[5,4]);
+ const build=()=>buildDeck(run,{},pool,{},style,[5,4],{sizeMode:'Minimum'});
  const result=build();
  assert.deepEqual(build(),result);
  const {selected,extra,monsters,spells,traps,report}=result;
@@ -30,7 +30,7 @@ for(const style of styles){
 }
 assert.equal(JSON.stringify(run),original);
 for(const [round,min] of [[0,20],[3,30],[6,40]]){
- const {selected}=buildDeck({...run,round},{},pool);
+ const {selected}=buildDeck({...run,round},{},pool,{},styles[0],[],{sizeMode:'Minimum'});
  assert.equal(selected.filter(i=>!isExtraDeckCard(pool[i])).length,min);
 }
 assert.throws(()=>buildDeck(run,{copycat:true},pool),/read-only/);
@@ -38,7 +38,7 @@ assert.throws(()=>buildDeck(run,{},pool.slice(0,10)),/Not enough/);
 const singleton={...run,artifacts:['cursed_singleton_pact']};
 assert.throws(()=>buildDeck(singleton,{},pool,{},styles[0],[0,1]),/copy limit/);
 const mod={...run,deck_rules:{min:12,extra:0,cards:{[dragon.id]:0}}};
-const modified=buildDeck(mod,{},pool);
+const modified=buildDeck(mod,{},pool,{},styles[0],[],{sizeMode:'Minimum'});
 assert.equal(modified.selected.length,12);
 assert.ok(modified.selected.every(i=>pool[i]!==dragon&&!isExtraDeckCard(pool[i])));
 assert.equal(consistency([{starter:true}],0),0);
@@ -54,7 +54,7 @@ const fillers=cards.filter(c=>c.data.type===17&&c.level===4&&c.race!=='Dragon').
 const buildWith=(items,locks=[],rules={},style='Best Available')=>{
  const stock=[...items,...fillers];
  const r={...run,pool:stock.map(c=>c.id),selected:[0],...rules};
- return buildDeck(r,{},stock,{},style,locks).selected.map(i=>stock[i]);
+ return buildDeck(r,{},stock,{},style,locks,{sizeMode:"Minimum"}).selected.map(i=>stock[i]);
 };
 for(const partial of [[],[poly],[knight,curse],[knight,poly],[curse,poly],[byName('Spiral Spear Strike')]]){
  assert.ok(!buildWith([gaia,...partial]).includes(gaia));
