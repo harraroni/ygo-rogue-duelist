@@ -49,6 +49,7 @@ def sync():
  shared.append('mod_saves.py')  # mod duelists' progress follows their numbers (mod_hooks imports it, 2026-12-12)
  shared.append('run_timeline.py')  # timeline.json: mods' run timelines (content and the campaign import it, 2026-12-13)
  shared.append('pure_chaos.py')  # content.py imports it: Pure Chaos, the randomized relic (2026-12-14)
+ shared.append('deck_advice.py')
  shared.append('stall_weights.py')  # campaign_expansion, boss_preview and tag_campaign import it: stall decks drawn half as often (2026-12-15)
  files={name:(ROOT/name).read_text(encoding='utf8') for name in shared}
  files['mobile_backend.py']=(A/'mobile_backend.py').read_text(encoding='utf8')

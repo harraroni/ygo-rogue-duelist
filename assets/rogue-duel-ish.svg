@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="260" viewBox="0 0 640 260" fill-rule="evenodd" stroke-linejoin="round">
+ <title>Rogue Duel-ish</title>
+ <defs>
+  <linearGradient id="gold" x2="0" y2="1">
+   <stop stop-color="#fffdda"/><stop offset=".36" stop-color="#ffe588"/><stop offset=".5" stop-color="#ffbf33"/><stop offset=".52" stop-color="#ed7613"/><stop offset=".9" stop-color="#ffc441"/><stop offset="1" stop-color="#fff3ac"/>
+  </linearGradient>
+  <linearGradient id="ice" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".48" stop-color="#edffff"/><stop offset=".5" stop-color="#8bd0e6"/><stop offset="1" stop-color="#f6fffd"/>
+  </linearGradient>
+  <linearGradient id="red" x2=".2" y2="1">
+   <stop stop-color="#ff553e"/><stop offset="1" stop-color="#ae073c"/>
+  </linearGradient>
+  <path id="wing" d="M168 86 20 34 68 101 39 95 92 151 65 152 132 199Z"/>
+  <path id="feather" d="M138 94 50 57 76 91 63 69Z M124 128 66 108 87 128 79 118Z"/>
+  <path id="u" d="M0 0H25V69L31 76H45L51 69V0H77V79L56 100H20L0 80Z"/>
+  <path id="e" d="M0 0H76L68 23H26V39H65L59 59H26V77H76L68 100H0Z"/>
+  <g id="rogue">
+   <path d="M-7 0H60L78 18V49L61 63 86 108 51 99 34 66H26V100H0V12ZM26 23V45H47L52 40V28L47 23Z"/>
+   <path transform="translate(86)" d="M0 20 20 0H58L78 20V80L58 100H20L0 80ZM26 30V70L33 77H45L52 70V30L45 23H33Z"/>
+   <path transform="translate(173)" d="M0 20 20 0H79L71 23H34L26 31V69L34 77H54V61H38L44 41H79V89L91 100H20L0 80Z"/>
+   <use xlink:href="#u" x="261"/><use xlink:href="#e" x="348"/>
+  </g>
+  <g id="duel">
+   <path d="M-7 0H54L78 24V76L54 100H0V12ZM26 23V77H43L52 68V32L43 23Z"/>
+   <use xlink:href="#u" x="87"/><use xlink:href="#e" x="173"/>
+   <path transform="translate(253)" d="M0 0H26V76H76L67 100H0Z"/>
+  </g>
+  <path id="ish" d="M0 25H32L29 38H-3ZM39 0H55V62H39ZM62 10 72 0H111L107 14H81L78 17V23L110 32V51L99 62H60L64 48H91L94 45V41L62 32ZM117 0H133V23H149V0H165V62H149V38H133V62H117Z"/>
+ </defs>
+ <g stroke="#100e24" stroke-width="10" fill="url(#red)">
+  <use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(640) scale(-1 1)"/>
+ </g>
+ <g fill="#ffb352"><use xlink:href="#feather"/><use xlink:href="#feather" transform="translate(640) scale(-1 1)"/></g>
+ <g transform="rotate(-4 320 130) skewX(-10)">
+  <g transform="translate(115 36) scale(1.06 1.05)">
+   <use xlink:href="#rogue" stroke="#120e23" stroke-width="26" y="7"/>
+   <use xlink:href="#rogue" stroke="#ff4339" stroke-width="19" y="4"/>
+   <use xlink:href="#rogue" stroke="#1b1128" stroke-width="13"/>
+   <use xlink:href="#rogue" fill="url(#gold)" stroke="#fff0a9" stroke-width="1.5"/>
+  </g>
+  <g transform="translate(145 151) scale(.72 .71)">
+   <use xlink:href="#duel" stroke="#100e24" stroke-width="36"/>
+   <use xlink:href="#duel" stroke="#e92d44" stroke-width="26" y="4"/>
+   <use xlink:href="#duel" stroke="#100e24" stroke-width="16"/>
+   <use xlink:href="#duel" fill="url(#ice)" stroke="white" stroke-width="2"/>
+  </g>
+  <g transform="translate(387 158) rotate(9 80 31)">
+   <path d="M-16 -11H180V72H-24L-11 31Z" stroke="#120e23" stroke-width="16"/>
+   <path d="M-16 -11H180V72H-24L-11 31Z" fill="url(#red)" stroke="#ffbb48" stroke-width="4"/>
+   <use xlink:href="#ish" fill="#650e32" y="4"/><use xlink:href="#ish" fill="#fff9da"/>
+  </g>
+ </g>
+ <path fill="#fffbce" d="M106 11 111 30 132 35 111 40 106 59 101 40 80 35 101 30Z M537 110 541 124 555 128 541 132 537 146 533 132 519 128 533 124Z"/>
+</svg>

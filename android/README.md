@@ -48,3 +48,5 @@ node android/test_auto_build.mjs
 ```
 
 The build accepts JAVA_HOME, ANDROID_HOME and ANDROID_BUILD_TOOLS overrides. The fork uses com.harraroni.rogueduelish and a separate local signing key. Keep android/signing/private-experiment.jks private and backed up for future updates.
+
+Tap **Suggest** in the solo shop to see up to three additions priced together with your cart. Numbers mark their shelf positions until you change the selection. Booster recommendations use inclusion odds for available cards. Collection-only decks, items with unknown effects and packs without odds are omitted. The same button on shadow relic and Relic Picker screens highlights a choice and explains its fit. These are estimates based on your selected deck. Suggestions never buy an item or choose a reward.

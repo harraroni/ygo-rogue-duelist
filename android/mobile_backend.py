@@ -119,6 +119,9 @@ def dispatch(raw):
  if action=='random-cards':
   random_cards.install(run)
   return partial(dict(key=random_cards.client_key(run),cards=random_cards.client_cards() if run and run.get('random_cards') else []))
+ if action=='deck-advice':
+  import deck_advice
+  return partial(deck_advice.suggest(run,value,storage.profile()))
  if action=='pack-inspect':
   from pack_odds import inspect_pack
   return json.dumps(dict(result=inspect_pack(value,storage.profile())),ensure_ascii=False)
@@ -254,18 +257,8 @@ def dispatch(raw):
   endless.next_loop(g,run)
  elif action=='auto':g.auto_deck(run)
  elif action=='build-affinity':
-  import relic_affinity, archetype_relics, approved_relics, challenge_levels
-  keys=list(run.get('artifacts',[]))
-  if run.get('mirror_copy'):keys.append(run['mirror_copy'])
-  if run.get('challenge_level')==-1:keys=[]
-  tests=[]
-  for key in keys:
-   test=archetype_relics.weight_test(key,run)
-   if callable(test):tests.append(test)
-   groups=list(relic_affinity.EXTRA_RULES.get(key,()))
-   if test is None and key in relic_affinity.RULES:groups.append(relic_affinity.RULES[key])
-   for tags,_ in groups:
-    tests.append(lambda c,tags=tags:bool(relic_affinity.card_tags(c).intersection(tags)))
+  import deck_advice, approved_relics, challenge_levels
+  tests=deck_advice.relic_tests(run)
   opening=1 if approved_relics.has(run,'rulebook') else 5+g.amount(run,'opening')
   hand=challenge_levels.curse_opening_hand(run,approved_relics.opening(run,opening))
   return partial(dict(hand=hand,affinity={cid:sum(bool(test(g.BY_ID[cid])) for test in tests) for cid in set(run['pool'])},

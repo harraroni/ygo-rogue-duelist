@@ -26,8 +26,8 @@ export function weightPickMarkup(key,btn){
  return `<div class="weight-pick"><p>${key==='weighted_coins'?'Choose the face your coins will favour.':'Choose the number your dice will favour.'}</p><div class="weight-pick-options">${faces.map(([label,face])=>btn(label,'weight-pick',`data-face="${face}"`)).join('')}</div></div>`;
 }
 
-export function relicOfferMarkup(content,offer,{relicImage,relicArtwork,btn}){
- return `<div class="relic-offer"><p>Choose 1 relic to keep for this run.</p><div class="relic-offer-options">${offer.options.map(key=>{const [name,price,text]=content.artifacts[key];return `<article><h3>${safe(name)}</h3>${relicArtwork(relicImage(content.artifactInfo[key].art))}<p>${safe(text)}</p>${pureChaosMarkup(key)}${fusionHint(content,key)}<small>Shop price ${price}</small>${btn('Choose relic','relic-pick',`data-relic="${safe(key)}"`,'primary')}</article>`}).join('')}</div><footer>${btn('Reroll · Rerolls: '+offer.rerolls_left,'relic-pick-reroll',offer.rerolls_left?'':'disabled')}</footer></div>`;
+export function relicOfferMarkup(content,offer,{relicImage,relicArtwork,btn,advice=''}){
+ return `<div class="relic-offer"><p>Choose 1 relic to keep for this run.</p><div class="relic-offer-options">${offer.options.map(key=>{const [name,price,text]=content.artifacts[key];return `<article><h3>${safe(name)}</h3>${relicArtwork(relicImage(content.artifactInfo[key].art))}<p>${safe(text)}</p>${pureChaosMarkup(key)}${fusionHint(content,key)}<small>Shop price ${price}</small>${btn('Choose relic','relic-pick',`data-relic="${safe(key)}"`,'primary')}</article>`}).join('')}</div><footer>${advice}${btn('Reroll · Rerolls: '+offer.rerolls_left,'relic-pick-reroll',offer.rerolls_left?'':'disabled')}</footer></div>`;
 }
 
 const TYPES=[['all','All'],['monster','Monsters'],['spell','Spells'],['trap','Traps']];

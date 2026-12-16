@@ -1,0 +1,74 @@
+"""Run with python3 tools/test_deck_advice.py. No profile or save writes."""
+from copy import deepcopy
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import campaign as g
+from deck_advice import suggest
+
+dragon = g.BY_NAME['Blue-Eyes White Dragon']['id']
+pot = g.BY_NAME['Pot of Greed']['id']
+hole = g.BY_NAME['Dark Hole']['id']
+
+
+class AdviceTest(unittest.TestCase):
+    def setUp(self):
+        self.run = dict(character=0, round=1, artifacts=[], gold=60, lp=8000,
+                        pool=[dragon]*3+[pot], selected=[0,1,2],
+                        shop=[dict(kind='single',id=pot,price=15),
+                              dict(kind='single',id=hole,price=20),
+                              dict(kind='artifact',id='dragon',price=40),
+                              dict(kind='pack',id='EN-LOB',price=35)])
+
+    def picks(self, visible=(0,1,2,3), cart=()):
+        before = deepcopy(self.run)
+        result = suggest(self.run,dict(source='shop',visible=visible,cart=cart),{})
+        self.assertEqual(before,self.run)
+        return [r['index'] for r in result]
+
+    def test_budget_and_sold(self):
+        self.run['shop'][0]['sold'] = True
+        self.assertEqual(set(self.picks([0,1,2])),{1,2})
+        self.assertEqual(self.picks([0,1,2],cart=[2]),[1])
+        self.run['gold'] = 59
+        self.assertEqual(self.picks([0,1,2],cart=[2]),[])
+        self.assertEqual(self.picks([]),[])
+
+    def test_payment_and_restock(self):
+        self.run.update(artifacts=['cursed_blood_toll'],lp=150)
+        self.assertEqual(self.picks(),[])
+        self.run['lp'] = 151
+        self.assertEqual(self.picks(),[0])
+        self.run.update(artifacts=['cursed_cursed_restock'])
+        self.assertEqual(len(self.picks()),1)
+        self.assertEqual(self.picks(cart=[0]),[])
+        self.run['restock_bought'] = True
+        self.assertEqual(self.picks(),[])
+
+    def test_collection_and_limits(self):
+        self.run['shop'].append(dict(kind='deck',id=10,price=1))
+        self.run['artifacts'] = ['cursed_singleton_pact']
+        self.assertEqual(self.picks([0,4]),[])
+        self.run['selected'] = []
+        self.assertEqual(self.picks(),[])
+
+    def test_selected_only_and_choices(self):
+        self.run.update(cursed_offer=dict(options=['cursed_singleton_pact','cursed_giants_oath']),
+                        relic_offer=dict(options=['dragon','ankh']))
+        self.assertEqual(suggest(self.run,dict(source='cursed_offer'),{})[0]['key'],'cursed_giants_oath')
+        self.assertEqual(suggest(self.run,dict(source='relic_offer'),{})[0]['key'],'dragon')
+        self.run.update(selected=[3],card_marks={str(dragon):1})
+        self.assertEqual(suggest(self.run,dict(source='relic_offer'),{})[0]['key'],'ankh')
+
+    def test_pack_odds(self):
+        with patch('pack_odds.inspect_pack',return_value=[dict(id=pot,chance=1,locked=True)]):
+            self.assertEqual(self.picks([3]),[])
+        with patch('pack_odds.inspect_pack',return_value=[dict(id=pot,chance=1)]):
+            self.assertEqual(self.picks([3]),[3])
+
+
+if __name__=='__main__':
+    unittest.main()

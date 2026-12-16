@@ -7,6 +7,7 @@ export function openBuilder({run,character,cards,relics,dialog,modal,esc,load}){
  if(session?.signature!==signature)session={signature,locks:new Set(),style:styles[0]};
  const s=session,old=new Set(run.selected);
  const label=i=>esc(cards[i].name);
+ const quantity=(n,type)=>n+' '+type+(n===1?'':'s');
  const list=ids=>ids.map(i=>'<li>'+label(i)+'</li>').join('');
  const button=(id,text)=>'<button type="button" data-build="'+id+'">'+text+'</button>';
  function show(){
@@ -43,7 +44,7 @@ export function openBuilder({run,character,cards,relics,dialog,modal,esc,load}){
     const next=new Set(result.selected),added=result.selected.filter(i=>!old.has(i)),removed=run.selected.filter(i=>!next.has(i));
     output.innerHTML=`<h3>${result.mode} · Strength ${result.score}/100</h3>
      <p>${result.rate}% playable starts in 1,000 sample hands · Estimates only</p>
-     <p>${result.monsters} Monsters · ${result.spells} Spells · ${result.traps} Traps · ${result.extra} Extra</p>
+     <p>${quantity(result.monsters,'Monster')} · ${quantity(result.spells,'Spell')} · ${quantity(result.traps,'Trap')} · ${result.extra}&nbsp;Extra</p>
      <div class="build-actions">${added.length||removed.length?button('apply','Apply Deck'):button('summary','Already selected · Summary')} ${button('cancel','Cancel')}</div>
      <details><summary>View changes · +${added.length} / −${removed.length}</summary>
      <div class="build-lists"><div>Added<ul>${list(added)}</ul></div><div>Removed<ul>${list(removed)}</ul></div></div></details>
