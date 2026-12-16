@@ -78,6 +78,12 @@ export function deckBarBoxes(key){
  const s=stateOf(key),n=effectCount(s);
  return `<div class="deck-bar" role="group" aria-label="Card filters">${BOXES.map(kind=>`<button type="button" class="deck-bar-box${isOn(kind,key)?' on':''}" data-deck-bar="${kind}" data-deck-bar-key="${esc(key)}" title="${TITLES[kind]}" aria-label="${TITLES[kind]}" aria-haspopup="dialog">${face(kind,key)}</button>`).join('')}<button type="button" class="deck-bar-box deck-bar-effects${n?' on':''}" data-effect-search="${esc(key)}" title="Search card text and effects" aria-label="Search card text and effects"><img class="deck-bar-icon" src="${EFFECT_ICON}" alt="" draggable="false">${n?`<small>${n}</small>`:''}</button></div>`;
 }
+// Direct access to the three broad frames. The frame window and quick buttons share the same selection.
+export function deckQuickTypes(key){
+ const tab=hosts.get(key)?.tab?.()||'All';
+ const frame=stateOf(key).frame||TAB_FRAMES[tab]||(tab==='All'?'':tab);
+ return `<div class="deck-quick-types" role="group" aria-label="Card type">${[['','All'],['monster','Monster'],['spell','Spell'],['trap','Trap']].map(([value,label])=>`<button type="button" class="${frame===value?'active':''}" data-deck-bar="quick-frame" data-deck-bar-key="${esc(key)}" data-frame="${value}" aria-pressed="${frame===value}">${label}</button>`).join('')}</div>`;
+}
 // X clears the search box; CA resets every filter through the editors' own [data-effect-search-clear] handlers.
 export function deckBarClear(key,filtered=deckBarFiltered(key)){
  const q=!!stateOf(key).q;
@@ -165,6 +171,12 @@ if(typeof document!=='undefined'&&document.addEventListener){
   const kind=b.dataset.deckBar,key=b.dataset.deckBarKey;
   if(kind==='clear-deck'){b.closest('.page,.cde,#app')?.querySelector('.deck-deselect:not(:disabled)')?.click();return}
   if(kind==='clear-q'){const box=[...document.querySelectorAll('[data-deck-bar-search]')].find(el=>el.dataset.deckBarSearch===key);if(box)box.value='';applySearch(key,'');return}
+  if(kind==='quick-frame'){
+   const value=b.dataset.frame;
+   pick('frame',key,value);
+   if(e.detail===0)document.querySelector(`[data-deck-bar="quick-frame"][data-deck-bar-key="${CSS.escape(key)}"][data-frame="${CSS.escape(value)}"]`)?.focus({preventScroll:true});
+   return;
+  }
   if(BOXES.includes(kind))openGrid(kind,key);
  });
  const typed=e=>{

@@ -1614,11 +1614,11 @@
   {
    "id": "the-seal-of-orichalcos",
    "art": "The Seal of Orichalcos",
-   "text": "Defeat Dartz as an opponent 5 times (across runs).",
+   "text": "Win 3 runs with Dartz.",
    "rule": {
     "kind": "lifetime",
-    "key": "beat:Dartz",
-    "min": 5
+    "key": "runsWonWith:34",
+    "min": 3
    }
   },
   {

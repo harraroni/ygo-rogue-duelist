@@ -4523,7 +4523,7 @@
  "Defeat Yami Marik as an opponent 5 times (across runs).": "Besiege Yami Marik 5-mal als Gegner (über mehrere Durchläufe).",
  "Defeat Aknadin as an opponent 5 times (across runs).": "Besiege Aknadin 5-mal als Gegner (über mehrere Durchläufe).",
  "Defeat Duke Devlin as an opponent 5 times (across runs).": "Besiege Duke Devlin 5-mal als Gegner (über mehrere Durchläufe).",
- "Defeat Dartz as an opponent 5 times (across runs).": "Besiege Dartz 5-mal als Gegner (über mehrere Durchläufe).",
+ "Win 3 runs with Dartz.": "Gewinne 3 Durchläufe mit Dartz.",
  "Defeat Noah Kaiba as an opponent 5 times (across runs).": "Besiege Noah Kaiba 5-mal als Gegner (über mehrere Durchläufe).",
  "Slapped by the Forbidden One": "Ohrfeige von der Verbotenen",
  "Little but mighty": "Klein, aber oho",
@@ -6923,5 +6923,7 @@
  "Shane Jordan": "Shane Jordan",
  "Main monster types: Machine, Fiend, Rock. Archetypes: Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "Haupt-Monstertypen: Maschine, Unterweltler, Fels. Archetypen: Toon, Union. Unterstützung: Ritualbeschwörung, Fusionsbeschwörung, Entfernung und Kontrolle, Kartenziehen, Ausrüstungszauber, Staples. {0} verschiedene Karten. Zum Ansehen klicken.",
  "Main monster types: Dragon, Zombie, Fiend. Archetypes: Chaos, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "Haupt-Monstertypen: Drache, Zombie, Unterweltler. Archetypen: Chaos, Grabwächter. Unterstützung: Fusionsbeschwörung, Entfernung und Kontrolle, LP-Wiederherstellung, Kartenziehen, Ausrüstungszauber, Staples. {0} verschiedene Karten. Zum Ansehen klicken.",
- "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "Haupt-Monstertypen: Hexer, Krieger, Fels. Archetypen: Chaos, Erzunterweltler, Buster-Klingenkämpfer, Dunkler Magier, Exodia, Magnetkrieger, Toon, Union. Unterstützung: Ritualbeschwörung, Fusionsbeschwörung, Entfernung und Kontrolle, Kartenziehen, Ausrüstungszauber, Staples. {0} verschiedene Karten. Zum Ansehen klicken."
+ "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "Haupt-Monstertypen: Hexer, Krieger, Fels. Archetypen: Chaos, Erzunterweltler, Buster-Klingenkämpfer, Dunkler Magier, Exodia, Magnetkrieger, Toon, Union. Unterstützung: Ritualbeschwörung, Fusionsbeschwörung, Entfernung und Kontrolle, Kartenziehen, Ausrüstungszauber, Staples. {0} verschiedene Karten. Zum Ansehen klicken.",
+ "Suggest": "Vorschlag",
+ "Suggest a deck match": "Etwas Passendes für dein Deck vorschlagen"
 }

@@ -5,7 +5,7 @@
 // English installs no observer and costs nothing.
 export const LANGUAGES=[
  ['en','English','en-US'],['de','Deutsch','de-DE'],['es','Español','es-ES'],['fr','Français','fr-FR'],['it','Italiano','it-IT'],
- ['pt','Português','pt-BR'],['ja','日本語','ja-JP'],['ko','한국어','ko-KR'],['zh','简体中文','zh-CN'],['zh-tw','繁體中文','zh-TW'],['ar','العربية','ar']];
+ ['pt','Português','pt-BR'],['tr','Türkçe','tr-TR'],['ja','日本語','ja-JP'],['ko','한국어','ko-KR'],['zh','简体中文','zh-CN'],['zh-tw','繁體中文','zh-TW'],['ar','العربية','ar']];
 const KEY='ygo-language',codes=new Set(LANGUAGES.map(l=>l[0]));
 // Languages a mod adds (user 2026-12-07; mod-loader.js, i18n/<code>.json with "language": {"name", "locale", "flag"}).
 // They have no official card database: cards stay English unless the mod translates them. Their flag is the mod's
@@ -237,7 +237,10 @@ export function localCardText(c){
 // Card search (Kyky, Discord 2026-11-21): a card matches its English name and text and, in another language, also its
 // translated name and text; case and accents are ignored. Built per card on first use, dropped when the language changes.
 const searchMemo=new Map();
-export const foldSearch=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+export const foldSearch=s=>{
+ const folded=String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ return lang==='tr'?folded.replace(/ı/g,'i'):folded;
+};
 export function cardSearchText(c){
  if(!c)return '';const hit=searchMemo.get(c.id);if(hit&&hit[0]===c.desc&&hit[1]===c.name)return hit[2];
  const local=lang==='en'?null:c.randomized?{name:exact(norm(c.name))??'',desc:randomCardText(c.desc||'')}:localCardText(c),text=foldSearch(c.name+' '+(c.desc||'')+(local?' '+local.name+' '+local.desc:''));

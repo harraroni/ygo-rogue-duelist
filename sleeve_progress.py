@@ -19,6 +19,9 @@ MARKS = ('tutorial', 'draft', 'solomon')
 RACES = {'Warrior': 0x1, 'Zombie': 0x10, 'Machine': 0x20, 'Thunder': 0x1000, 'Reptile': 0x80000}
 # "Win/Lose N duels against <duelist>" (Deds' second batch, 2026-12-07): the lifetime keys the sleeves ask for.
 OPPONENT_KEYS = frozenset(s['rule']['key'] for s in SLEEVES if s['rule']['kind'] == 'lifetime' and s['rule']['key'].startswith(('oppWin:', 'oppLoss:')))
+# "Win N runs with <duelist>" (lifetime key 'runsWonWith:<character id>', one per finished run). The Seal of Orichalcos
+# asked for 5 wins against Dartz, who is never an opponent; it asks for runs won with him instead (user, Dec 16).
+RUNS_WON_KEYS = frozenset(s['rule']['key'] for s in SLEEVES if s['rule']['kind'] == 'lifetime' and s['rule']['key'].startswith('runsWonWith:'))
 
 
 def _met(rule, value):
@@ -48,6 +51,14 @@ def _won_counter(key, m, opponent):
         return any(what[8:] in name for name in field)
     return {'emptyGrave': m.get('grave') == 0, 'weakFinish': bool(m.get('weakFinish')), 'lowFinish': bool(m.get('lowFinish')),
             'bigFinish': bool(m.get('bigFinish')), 'turns20': int(m.get('turn') or 0) >= 20}.get(what, False)
+
+
+def _runs_won_with(profile, key):
+    """The finished runs with that duelist in the run history (one row per loop, so a set of history ids): the runs won
+    before the key existed, since profile['won_as'] only says whether one was won."""
+    character = int(key.split(':', 1)[1])
+    return {str(row.get('id', '')).rsplit(':', 1)[0] for row in profile.get('run_history', [])
+            if isinstance(row, dict) and row.get('character') == character and row.get('result') == 'complete' and not row.get('secret_challenge')}
 
 
 def _run_counters(run, won, boss, opponent):
@@ -174,6 +185,17 @@ def observe(profile, run):
     totals['relicFusions'] = int(run.get('sleeve_relic_fusions', 0) or 0)
     totals['tagWins'] = int(run.get('stage') == 'complete' and not run.get('secret_challenge') and run.get('history_mode') == 'tag')
     totals['levelMinusOneWins'] = int(run.get('stage') == 'complete' and not run.get('secret_challenge') and run.get('challenge_level') == -1)
+    # Runs won with a duelist: the first time, the run history fills in the runs won before (a run already in it is
+    # marked credited, so it never counts twice); then each finished run adds 1.
+    for key in RUNS_WON_KEYS:
+        if key not in stats:
+            ids = _runs_won_with(profile, key)
+            stats[key] = len(ids)
+            if str(run.get('history_id')) in ids:
+                credited[key] = 1
+    key = f"runsWonWith:{run.get('character')}"
+    if key in RUNS_WON_KEYS and run.get('stage') == 'complete' and not run.get('secret_challenge'):
+        totals[key] = 1
     for key, value in totals.items():
         delta = value - credited.get(key, 0)
         if delta > 0:
@@ -277,6 +299,8 @@ def achievements(profile):
             continue
         if kind == 'lifetime':
             value, target = stats.get(rule['key'], 0), rule['min']
+            if rule['key'] in RUNS_WON_KEYS and rule['key'] not in stats:
+                value = len(_runs_won_with(profile, rule['key']))
         elif kind == 'lifetime_all':
             value, target = sum(min(stats.get(k, 0), v) for k, v in rule['keys'].items()), sum(rule['keys'].values())
         elif kind == 'duelists':

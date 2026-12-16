@@ -12,7 +12,7 @@ async function liveVersion(){
  catch{return null;}finally{clearTimeout(timer);}
 }
 const settled=worker=>new Promise(resolve=>{if(!worker||worker.state!=='installing')return resolve();const done=()=>{if(worker.state!=='installing'){worker.removeEventListener('statechange',done);resolve();}};worker.addEventListener('statechange',done);});
-const reload=latest=>{session.set(latest);location.reload();return true;};
+const reload=latest=>{if(reload.done)return true;reload.done=true;session.set(latest);location.reload();return true;};
 // Resolves true once the page is reloading into the new version.
 async function applyUpdate(latest){
  const registration=await navigator.serviceWorker?.getRegistration('./').catch(()=>null);
@@ -24,13 +24,19 @@ async function applyUpdate(latest){
   await registration.update().catch(()=>{});
   await settled(registration.installing);
   const waiting=registration.waiting;if(!waiting)return false;
+  // Discord Dec 16 (iPhone): on a slow phone the new worker took over after this used to give up (6 s), so the game
+  // booted new code under the old mobile.css the page had already loaded. Wait longer, and if the switch still
+  // lands after the wait, reload then: a page must never mix two versions.
   const switched=new Promise(resolve=>{
-   const timer=setTimeout(()=>resolve(false),6000);
-   navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timer);resolve(true);},{once:true});
+   const timer=setTimeout(()=>resolve(false),20000);
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reload.done){clearTimeout(timer);resolve(true);}},{once:true});
    navigator.serviceWorker.addEventListener('message',({data})=>{if(data?.type==='UPDATE_BLOCKED'){clearTimeout(timer);resolve(false);}});
   });
   waiting.postMessage({type:'SKIP_WAITING'});
-  return await switched?reload(latest):false;
+  if(await switched)return reload(latest);
+  const late=()=>reload(latest);navigator.serviceWorker.addEventListener('controllerchange',late,{once:true});
+  setTimeout(()=>navigator.serviceWorker.removeEventListener('controllerchange',late),60000);
+  return false;
  }finally{navigator.serviceWorker.removeEventListener('message',progress);}
 }
 // Discord Dec 1: no top-level await (older Chromium engines, such as the itch.io desktop app's, reject the whole script

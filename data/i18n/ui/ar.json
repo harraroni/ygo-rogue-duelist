@@ -1203,7 +1203,7 @@
  "Default": "افتراضي",
  "Defeat": "هزيمة",
  "Defeat Aknadin as an opponent 5 times (across runs).": "اهزم أكنادين كخصم 5 مرات (عبر الجولات).",
- "Defeat Dartz as an opponent 5 times (across runs).": "اهزم Dartz كخصم 5 مرات (عبر الجولات).",
+ "Win 3 runs with Dartz.": "اربح 3 جولات مع Dartz.",
  "Defeat Duke Devlin as an opponent 5 times (across runs).": "اهزم Duke Devlin كخصم 5 مرات (عبر الجولات).",
  "Defeat Lumis and Umbra as an opponent 5 times (across runs).": "اهزم Lumis وUmbra كخصم 5 مرات (عبر الجولات).",
  "Defeat Noah Kaiba as an opponent 5 times (across runs).": "أهزم Noah Kaiba كخصم 5 مرات (عبر الجولاتات).",
@@ -6440,5 +6440,7 @@
  "Judge Man": "الرجل القاضي",
  "Main monster types: Machine, Fiend, Rock. Archetypes: Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "أنواع الوحوش الرئيسية: آلة، شيطان، صخري. السلاسل: تون، الاتحاد. الدعم: طقوس الاستدعاء، استدعاء الانصهار، الإزالة والتحكم، سحب البطاقات، تعاويذ التجهيز، البطاقات الأساسية. {0} بطاقة مختلفة. انقر للفحص.",
  "Main monster types: Dragon, Zombie, Fiend. Archetypes: Chaos, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "أنواع الوحوش الرئيسية: تنين، زومبي، شيطان. السلاسل: فوضى، حارس القبر. الدعم: استدعاء الانصهار، الإزالة والتحكم، انتعاش نقاط الحياة، سحب البطاقات، تعاويذ التجهيز، البطاقات الأساسية. {0} بطاقة مختلفة. انقر للفحص.",
- "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "أنواع الوحوش الرئيسية: ساحر، محارب، صخري. السلاسل: فوضى، شيطان رئيسي، السيّاف المُحَطِّم، الساحر الأسود، اكسوديا، المحارب المغناطيس، تون، الاتحاد. الدعم: طقوس الاستدعاء، استدعاء الانصهار، الإزالة والتحكم، سحب البطاقات، تعاويذ التجهيز، البطاقات الأساسية. {0} بطاقة مختلفة. انقر للفحص."
+ "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "أنواع الوحوش الرئيسية: ساحر، محارب، صخري. السلاسل: فوضى، شيطان رئيسي، السيّاف المُحَطِّم، الساحر الأسود، اكسوديا، المحارب المغناطيس، تون، الاتحاد. الدعم: طقوس الاستدعاء، استدعاء الانصهار، الإزالة والتحكم، سحب البطاقات، تعاويذ التجهيز، البطاقات الأساسية. {0} بطاقة مختلفة. انقر للفحص.",
+ "Suggest": "اقترح",
+ "Suggest a deck match": "اقترح خيارًا يناسب مجموعتك"
 }

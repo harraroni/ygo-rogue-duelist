@@ -4608,7 +4608,7 @@
  "Defeat Yami Marik as an opponent 5 times (across runs).": "击败作为对手的暗马利克5次（跨冒险累计）。",
  "Defeat Aknadin as an opponent 5 times (across runs).": "击败作为对手的阿克纳帝5次（跨冒险累计）。",
  "Defeat Duke Devlin as an opponent 5 times (across runs).": "击败作为对手的御伽龙儿5次（跨冒险累计）。",
- "Defeat Dartz as an opponent 5 times (across runs).": "击败作为对手的达兹5次（跨冒险累计）。",
+ "Win 3 runs with Dartz.": "使用达兹赢得3次冒险。",
  "Defeat Noah Kaiba as an opponent 5 times (across runs).": "击败作为对手的海马乃亚5次（跨冒险累计）。",
  "Slapped by the Forbidden One": "被封印者一巴掌",
  "Little but mighty": "小身材大能量",
@@ -7011,5 +7011,7 @@
  "Kind": "种类",
  "Main monster types: Machine, Fiend, Rock. Archetypes: Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主要怪兽种族：机械族、恶魔族、岩石族。系列：卡通、同盟。支援：仪式召唤、融合召唤、除去与控制、抽卡、装备魔法、泛用卡。{0}种不同的卡。点击查看。",
  "Main monster types: Dragon, Zombie, Fiend. Archetypes: Chaos, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主要怪兽种族：龙族、不死族、恶魔族。系列：混沌、守墓。支援：融合召唤、除去与控制、回复基本分、抽卡、装备魔法、泛用卡。{0}种不同的卡。点击查看。",
- "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主要怪兽种族：魔法师族、战士族、岩石族。系列：混沌、恶魔、破坏之剑士、黑魔术师、艾克佐迪亚、磁石战士、卡通、同盟。支援：仪式召唤、融合召唤、除去与控制、抽卡、装备魔法、泛用卡。{0}种不同的卡。点击查看。"
+ "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主要怪兽种族：魔法师族、战士族、岩石族。系列：混沌、恶魔、破坏之剑士、黑魔术师、艾克佐迪亚、磁石战士、卡通、同盟。支援：仪式召唤、融合召唤、除去与控制、抽卡、装备魔法、泛用卡。{0}种不同的卡。点击查看。",
+ "Suggest": "推荐",
+ "Suggest a deck match": "推荐适合卡组的选项"
 }

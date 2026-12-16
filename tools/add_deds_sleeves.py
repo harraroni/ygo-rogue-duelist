@@ -86,7 +86,7 @@ ROWS = [
  ('orgoth-the-relentless', 'orgoth-the-relentless', 'Orgoth the Relentless', 'Defeat Duke Devlin as an opponent 5 times (across runs).', L('beat:Duke Devlin', 5)),
  ('pumpking-the-king-of-ghosts', 'pumpking-king-of-ghosts', 'Pumpking the King of Ghosts', 'Win 10 duels while you control a Zombie monster (across runs).', L('wins:race:Zombie', 10)),
  ('saggi-the-dark-clown', 'saggi', 'Saggi the Dark Clown', 'Deal the final blow with a monster that has 1,000 or less ATK in 25 duels (across runs).', L('wins:lowFinish', 25)),
- ('the-seal-of-orichalcos', 'seal-of-orichalcos', 'The Seal of Orichalcos', 'Defeat Dartz as an opponent 5 times (across runs).', L('beat:Dartz', 5)),
+ ('the-seal-of-orichalcos', 'seal-of-orichalcos', 'The Seal of Orichalcos', 'Win 3 runs with Dartz.', L('runsWonWith:34', 3)),  # was 5 wins against Dartz, never an opponent (user, Dec 16)
  ('shinato-king-of-a-higher-plane', 'shinato', 'Shinato, King of a Higher Plane', 'Defeat Noah Kaiba as an opponent 5 times (across runs).', L('beat:Noah Kaiba', 5)),
  ('thunder-dragon', 'thunder-dragon', 'Thunder Dragon', 'Win 10 duels while you control a Thunder monster (across runs).', L('wins:race:Thunder', 10)),
  ('vampire-genesis', 'vampire-genesis', 'Vampire Genesis', 'Win a duel while you control Vampire Genesis.', {'kind': 'win_control', 'cards': ['Vampire Genesis']}),

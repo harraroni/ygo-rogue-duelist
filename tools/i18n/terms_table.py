@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LANGS = [('de', 'Deutsch'), ('es', 'Español'), ('fr', 'Français'), ('it', 'Italiano'), ('pt', 'Português'),
-         ('ja', '日本語'), ('ko', '한국어'), ('zh', '简体中文')]
+         ('ja', '日本語'), ('ko', '한국어'), ('zh', '简体中文'), ('tr', 'Türkçe')]
 terms = json.loads((ROOT / 'data/i18n/glossary-terms.json').read_text(encoding='utf8'))
 columns = {}
 for code, _ in LANGS:

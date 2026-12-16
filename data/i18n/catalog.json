@@ -26065,9 +26065,9 @@
  },
  {
   "group": "ui",
-  "en": "Defeat Dartz as an opponent 5 times (across runs).",
+  "en": "Win 3 runs with Dartz.",
   "kind": "exact",
-  "ctx": "Deds' card sleeve name or unlock condition (Cosmetics, Achievements), 2026-11-20"
+  "ctx": "Deds' card sleeve unlock condition (Cosmetics, Achievements): The Seal of Orichalcos, runs won with Dartz, 2026-12-16"
  },
  {
   "group": "ui",

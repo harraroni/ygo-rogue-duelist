@@ -7,7 +7,7 @@ import storage,tag_campaign
 from tag_campaign import TagCampaign
 
 real=tag_campaign.game.prepare_duel
-def run(level,seat_curses,persistent=()):
+def run(level,seat_curses,persistent=(),*,opening_hand=False):
  p=storage.profile();p['unlocked']=[0,1,2,3];p['character_levels']={'0':6,'2':6}
  s=TagCampaign([0,2],[p,p],level=level,seed=5)
  s.shared['persistent_curses']=list(persistent)
@@ -21,11 +21,16 @@ def run(level,seat_curses,persistent=()):
   command(1,'ready',{'opponent':r[1],'selected':s.players[1]['selected']})
   command(0,'ready',{'opponent':r[0],'selected':s.players[0]['selected']})
  finally:tag_campaign.game.prepare_duel=real
- return sorted(s.shared['curses'])
+ return s.duel['draw'] if opening_hand else sorted(s.shared['curses'])
 
 assert run(0,[['brittle'],['brittle']])==['brittle','brittle'],'two bosses with the same curse stack'
 assert run(0,[['brittle'],['tax']])==['brittle','tax']
 assert run(0,[['brittle'],[]])==['brittle']
 assert run(6,[['brittle'],['tax']],persistent=['hunger'])==['brittle','hunger','tax'],'shared persistent curses count once'
 assert run(6,[[],[]],persistent=['hunger','frailty'])==['frailty','hunger']
-print('Tag boss curses stack OK')
+assert run(0,[['short_handed'],[]],opening_hand=True)==3,'one boss reduces the team opening hand by two'
+assert run(0,[[],['short_handed']],opening_hand=True)==3,'either boss can reduce the team opening hand'
+assert run(0,[['short_handed'],['short_handed']],opening_hand=True)==1,'both bosses reduce the team opening hand'
+assert run(2,[[],['short_handed']],opening_hand=True)==2,'amplified Thin Ranks removes three cards'
+assert run(6,[[],[]],persistent=['short_handed'],opening_hand=True)==2,'shared persistent Thin Ranks counts once'
+print('Tag boss curses stack and apply to the team opening hand')

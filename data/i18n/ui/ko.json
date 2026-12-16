@@ -4608,7 +4608,7 @@
  "Defeat Yami Marik as an opponent 5 times (across runs).": "상대 어둠의 마리크에게 5번 승리한다 (런 누적).",
  "Defeat Aknadin as an opponent 5 times (across runs).": "상대 아크나딘에게 5번 승리한다 (런 누적).",
  "Defeat Duke Devlin as an opponent 5 times (across runs).": "상대 듀크에게 5번 승리한다 (런 누적).",
- "Defeat Dartz as an opponent 5 times (across runs).": "상대 다츠에게 5번 승리한다 (런 누적).",
+ "Win 3 runs with Dartz.": "다츠로 런에서 3번 승리한다.",
  "Defeat Noah Kaiba as an opponent 5 times (across runs).": "상대 노아에게 5번 승리한다 (런 누적).",
  "Slapped by the Forbidden One": "봉인된 자의 따귀",
  "Little but mighty": "작지만 강하다",
@@ -7011,5 +7011,7 @@
  "Kind": "종류",
  "Main monster types: Machine, Fiend, Rock. Archetypes: Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "주요 몬스터 종족: 기계족, 악마족, 암석족. 테마: 툰, 유니온. 서포트: 의식 소환, 융합 소환, 제거와 컨트롤, 드로우, 장착 마법, 범용 카드. 서로 다른 카드 {0}종. 클릭해서 자세히 보세요.",
  "Main monster types: Dragon, Zombie, Fiend. Archetypes: Chaos, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "주요 몬스터 종족: 드래곤족, 언데드족, 악마족. 테마: 카오스, 묘지기. 서포트: 융합 소환, 제거와 컨트롤, LP 회복, 드로우, 장착 마법, 범용 카드. 서로 다른 카드 {0}종. 클릭해서 자세히 보세요.",
- "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "주요 몬스터 종족: 마법사족, 전사족, 암석족. 테마: 카오스, 데몬, 버스터 블레이더, 블랙 매지션, 엑조디아, 마그넷 워리어, 툰, 유니온. 서포트: 의식 소환, 융합 소환, 제거와 컨트롤, 드로우, 장착 마법, 범용 카드. 서로 다른 카드 {0}종. 클릭해서 자세히 보세요."
+ "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "주요 몬스터 종족: 마법사족, 전사족, 암석족. 테마: 카오스, 데몬, 버스터 블레이더, 블랙 매지션, 엑조디아, 마그넷 워리어, 툰, 유니온. 서포트: 의식 소환, 융합 소환, 제거와 컨트롤, 드로우, 장착 마법, 범용 카드. 서로 다른 카드 {0}종. 클릭해서 자세히 보세요.",
+ "Suggest": "추천",
+ "Suggest a deck match": "덱에 맞는 선택지 추천"
 }

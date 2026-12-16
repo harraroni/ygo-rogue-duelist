@@ -715,7 +715,8 @@ def install(g):
   # The shopkeeper's secret duel (user, 2026-11-18).
   if run.get('secret_challenge')=='relicless':enemy_name='Angry Grandpa'
   hand0=ar.opening(duel_run,1 if owns(duel_run,'rulebook') else 5+amount(duel_run,"opening"))
-  hand0=challenge_levels.curse_opening_hand(run,hand0)
+  # Tag applies the merged boss curses to the team's shared opening hand.
+  if run.get('history_mode')!='tag':hand0=challenge_levels.curse_opening_hand(run,hand0)
   hand1=ar.opening(mirror,1 if owns(duel_run,'rulebook') else 5+amount(mirror,'opening'))
   # Run, boss and Challenge Level rules from mods (mod_hooks.duel_setup); their Lua joins passives.script.
   import mod_hooks

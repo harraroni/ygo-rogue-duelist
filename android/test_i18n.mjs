@@ -8,7 +8,7 @@ const {resolve,dirname}=path;
 const {fileURLToPath}=url;
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const langs=['de','es','fr','it','pt','ja','ko','zh','zh-tw','ar'];
+const langs=['de','es','fr','it','pt','ja','ko','zh','zh-tw','ar','tr'];
 const catalog=JSON.parse(readFileSync(resolve(root,'data/i18n/catalog.json'),'utf8'));
 const catalogKeys=[...new Set(catalog.map(row=>row.en))];
 const slots=value=>(String(value).match(/\{\d+\}/g)||[]).sort();
@@ -52,6 +52,8 @@ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{languages
 assert.equal(i18n.browserLanguage(),'zh-tw','Traditional Chinese variants select zh-tw');
 for(const tag of ['zh-TW','zh_HK','zh-MO','zh-Hant'])Object.defineProperty(globalThis,'navigator',{configurable:true,value:{languages:[tag]}}),assert.equal(i18n.browserLanguage(),'zh-tw',tag);
 for(const tag of ['zh-CN','zh-Hans-SG','zh'])Object.defineProperty(globalThis,'navigator',{configurable:true,value:{languages:[tag]}}),assert.equal(i18n.browserLanguage(),'zh',tag);
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{languages:['tr-TR']}});
+assert.equal(i18n.browserLanguage(),'tr','Turkish is a built-in browser language');
 local.setItem('ygo-language','it');
 assert.equal(i18n.savedLanguage()??i18n.browserLanguage(),'it','saved preference should beat browser language');
 local.setItem('ygo-language','not-a-language');
@@ -125,6 +127,10 @@ assert.equal(i18n.t("FLIP: Select 1 monster on the field and return it to its ow
 assert.notEqual(i18n.t('Special Summon this card from your hand'),'Special Summon this card from your hand','Arabic duel option string');
 assert.equal(i18n.t('All your pulls'),'كل سحباتك','Arabic pack screen label');
 await i18n.setLanguage('en',{remember:false});
+await i18n.setLanguage('tr',{remember:false});
+assert.equal(document.documentElement.lang,'tr-TR');
+assert.equal(i18n.t('Online'),'Çevrimiçi');
+assert.equal(i18n.foldSearch('Işık'),'isik');
 // Every reachable option string and hover text has a translation in every language (tools/i18n/check_coverage.mjs).
 const {execFileSync}=await import('child_process');
 const coverage=execFileSync(process.execPath,[resolve(root,'tools/i18n/check_coverage.mjs')],{encoding:'utf8',timeout:240000});

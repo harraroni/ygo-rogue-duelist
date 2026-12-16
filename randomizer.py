@@ -3481,13 +3481,42 @@ def _move_select_text(p):
   'attack':f'change {f} to Attack Position','toggle':f'change the battle position of {f}'}.get(to,f'destroy {f}')
  return ("look at your opponent's hand and "+body) if opp_hand else body
 
-def _act_text(p,card,mult=False):
+# Blocks whose Lua leaves what they Summon unable to attack when the piece has no_attack (randomizer.lua): ss_target and
+# trap_monster_effect for good (RESETS_STANDARD), ss_filtered until the End Phase. Silent Doom's real use of ss_target
+# carries no_attack but its filter text has no clause, so its randomized copies read "Target 1 Normal Monster in your
+# GY; Special Summon it in Defense Position." and the monster still could not attack (Discord #bugs, Dec 16).
+NO_ATTACK_FOR_GOOD={'ss_target','trap_monster_effect'}
+NO_ATTACK_THIS_TURN={'ss_filtered'}
+def _no_attack_clause(p,out):
+ if not p.get('no_attack') or p.get('k') not in NO_ATTACK_FOR_GOOD|NO_ATTACK_THIS_TURN:return out
+ if re.search(r'cannot (?:declare an )?attack',out,re.I):return out
+ who='they' if (p.get('n') or 1)>1 or re.search(r'\bthem\b',out) else 'it'
+ if p['k'] in NO_ATTACK_THIS_TURN:return out+f'; {who} cannot attack this turn'
+ return out+f', but {who} cannot declare an attack'
+
+def say_no_attack(cards):
+ """Randomized cards saved before 2026-12-16 whose piece makes the Summoned monster unable to attack (no_attack) without
+ saying so: the clause goes into their text where the piece's old text stands, as new cards write it."""
+ for card in cards:
+  desc=card.get('desc') or ''
+  pieces=[p for e in card.get('effects') or [] for p in e.get('acts',[])]+list((card.get('parts') or {}).get('acts',[]))
+  for p in pieces:
+   if not isinstance(p,dict) or not p.get('no_attack'):continue
+   try:old,new=_act_text(p,card,no_attack_clause=False),_act_text(p,card)
+   except Exception:continue
+   if old==new:continue
+   for a,b in ((old,new),(old[:1].upper()+old[1:],new[:1].upper()+new[1:])):
+    if a in desc and b not in desc:desc=desc.replace(a,b,1);break
+  if desc!=(card.get('desc') or ''):card['desc']=desc
+
+def _act_text(p,card,mult=False,no_attack_clause=True):
  meta={**ACTS,**AURAS}[p['k']];text=meta.get('field_text') if card['slot']=='s_field' and 'field_text' in meta else meta.get('gen_text',meta['text'])
  out=_move_select_text(p) if p['k']=='move_select' else _fmt(text,p,card)
  # A mod's block with no "except" filter destroys all other cards (randomizer.lua; Puddin' on Discord, Dec 11: Demise).
  if p['k']=='destroy_all_except_sel' and not str(p.get('filter') or '').strip():out='destroy all other cards on the field'
  if mult and 'n' in p:out=out.replace(str(p['n']),f"{p['n']} × the result",1)
  out=out.rstrip().rstrip('.')
+ if no_attack_clause:out=_no_attack_clause(p,out)
  # Movement blocks name only the verb ("return it"): add where the card goes, from the block's own parameter.
  dest={'hand':' to the hand','deck':' into the Deck','grave':' to the GY','decktop':' on top of the Deck'}.get(p.get('to'))
  if dest and meta.get('templates') and not re.search(r' to (?:the|your|its owner\'s) (hand|GY)| into (?:the|your|its owner\'s) Deck| on top of',out):out+=dest

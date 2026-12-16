@@ -1187,7 +1187,9 @@ class TagCampaign:
 
   self.shared['opponent_relic']=combined.get('opponent_relic');self.shared['mirrored_relics']=combined.get('mirrored_relics',[]);self.sync()
 
-  self.duel={'teams':[[c['teams'][t] for c in configurations] for t in (0,1)],'lp':min(c['lp'] for c in configurations),'enemyLP':max(c['enemyLP'] for c in configurations),'draw':max(c['draw'] for c in configurations),'enemyDraw':max(c['enemyDraw'] for c in configurations),'seed':self.rng.randrange(1,2**31),'passives':passives.script(combined),'names':[[content.CHARACTERS[r[key]]['name'] for r in self.players] for key in ('character','opponent')],'responses':[]}
+  from challenge_levels import curse_opening_hand
+  draw=curse_opening_hand(combined,max(c['draw'] for c in configurations))
+  self.duel={'teams':[[c['teams'][t] for c in configurations] for t in (0,1)],'lp':min(c['lp'] for c in configurations),'enemyLP':max(c['enemyLP'] for c in configurations),'draw':draw,'enemyDraw':max(c['enemyDraw'] for c in configurations),'seed':self.rng.randrange(1,2**31),'passives':passives.script(combined),'names':[[content.CHARACTERS[r[key]]['name'] for r in self.players] for key in ('character','opponent')],'responses':[]}
 
   self.phase='duel'
 

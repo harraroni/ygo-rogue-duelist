@@ -9,9 +9,16 @@
 // 2. Battle Phase locks: the card whose effect keeps the local player out of the Battle Phase (EFFECT_CANNOT_BP: Soul
 //    Charge, Thunder of Ruler, D.D. Borderline...) or skips it (EFFECT_SKIP_BP: Great Long Nose, Frozen Soul), sent when
 //    it changes. The client names it only when the player taps the Battle Phase button.
-export const FORCED_SOURCE_HINT=3500000000000,BATTLE_LOCK_HINT=3600000000000;
+// 3. Ways to Normal Summon or Set (Discord 2026-12-16, stuck on "Normal Summon" / "Effect 2"): the core asks which way
+//    with the descriptions of the effects that give one. An extra Normal Summon or Set without a description (a mod
+//    relic's, a randomized card's) is described like Court Audience's (91, "Use your additional Normal Summon?"), and a
+//    Summon or Set procedure without one by its card (SUMMON_WAY_HINT+code, SET_WAY_HINT+code: engine.js names it).
+//    Descriptions only: nothing the duel plays changes.
+export const FORCED_SOURCE_HINT=3500000000000,BATTLE_LOCK_HINT=3600000000000,SUMMON_WAY_HINT=3700000000000,SET_WAY_HINT=3710000000000;
 const SPAN=10000000000;
 export function forcedSourceCode(hint){const v=Number(hint)-FORCED_SOURCE_HINT;return v>0&&v<SPAN?v:0}
+// {code, set} for a procedure description from rule 3, or null.
+export function summonWayCard(description){const v=Number(description);for(const [base,set] of [[SUMMON_WAY_HINT,false],[SET_WAY_HINT,true]])if(v>base&&v<base+SPAN)return {code:v-base,set};return null}
 // {kind:'cannot'|'skip'|null, code} or null when the hint is something else.
 export function battleLockState(hint){const v=Number(hint)-BATTLE_LOCK_HINT;if(!(v>=0&&v<3*SPAN))return null;const kind=Math.floor(v/SPAN);return {kind:kind===1?'cannot':kind===2?'skip':null,code:v%SPAN}}
 
@@ -61,6 +68,23 @@ do
  for _,n in ipairs({'SelectYesNo','SelectEffectYesNo'}) do
   local f=Duel[n] if type(f)=='function' then Duel[n]=function(p,...) if source then told=true end return f(p,...) end end
  end
+end
+-- 3. Names for the ways to Normal Summon or Set.
+do
+ local extra={[EFFECT_EXTRA_SUMMON_COUNT]=true,[EFFECT_EXTRA_SET_COUNT]=true}
+ local way={[EFFECT_SUMMON_PROC]=${SUMMON_WAY_HINT},[EFFECT_LIMIT_SUMMON_PROC]=${SUMMON_WAY_HINT},[EFFECT_SET_PROC]=${SET_WAY_HINT},[EFFECT_LIMIT_SET_PROC]=${SET_WAY_HINT}}
+ local function name(e)
+  if not e or type(e.GetDescription)~='function' or e:GetDescription()~=0 then return end
+  local code=e:GetCode()
+  if extra[code] then e:SetDescription(91) return end
+  local base=way[code] if not base then return end
+  local o=e:GetOwner() local c=o and o:GetOriginalCode() or 0
+  if c>0 then e:SetDescription(base+c) end
+ end
+ local card=Card.RegisterEffect
+ Card.RegisterEffect=function(c,e,...) name(e) return card(c,e,...) end
+ local duel=Duel.RegisterEffect
+ Duel.RegisterEffect=function(e,...) name(e) return duel(e,...) end
 end
 `;
 

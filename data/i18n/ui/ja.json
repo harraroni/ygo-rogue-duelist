@@ -4606,7 +4606,7 @@
  "Defeat Yami Marik as an opponent 5 times (across runs).": "対戦相手の闇マリクに5回勝利する（ラン通算）。",
  "Defeat Aknadin as an opponent 5 times (across runs).": "対戦相手のアクナディンに5回勝利する（ラン通算）。",
  "Defeat Duke Devlin as an opponent 5 times (across runs).": "対戦相手の御伽龍児に5回勝利する（ラン通算）。",
- "Defeat Dartz as an opponent 5 times (across runs).": "対戦相手のダーツに5回勝利する（ラン通算）。",
+ "Win 3 runs with Dartz.": "ダーツで3回ランに勝利する。",
  "Defeat Noah Kaiba as an opponent 5 times (across runs).": "対戦相手の海馬乃亜に5回勝利する（ラン通算）。",
  "Slapped by the Forbidden One": "封印されし者の平手打ち",
  "Little but mighty": "小さくても強い",
@@ -7009,5 +7009,7 @@
  "Kind": "種類",
  "Main monster types: Machine, Fiend, Rock. Archetypes: Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主なモンスターの種族：機械族、悪魔族、岩石族。カテゴリ：トゥーン、ユニオン。サポート：儀式召喚、融合召喚、除去とコントロール、ドロー、装備魔法、汎用カード。{0}種類のカード。クリックで詳細を表示。",
  "Main monster types: Dragon, Zombie, Fiend. Archetypes: Chaos, Gravekeeper. Support: Fusion Summoning, removal and control, LP recovery, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主なモンスターの種族：ドラゴン族、アンデット族、悪魔族。カテゴリ：カオス、墓守。サポート：融合召喚、除去とコントロール、LP回復、ドロー、装備魔法、汎用カード。{0}種類のカード。クリックで詳細を表示。",
- "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主なモンスターの種族：魔法使い族、戦士族、岩石族。カテゴリ：カオス、デーモン、バスター・ブレイダー、ブラック・マジシャン、エクゾディア、マグネット・ウォリアー、トゥーン、ユニオン。サポート：儀式召喚、融合召喚、除去とコントロール、ドロー、装備魔法、汎用カード。{0}種類のカード。クリックで詳細を表示。"
+ "Main monster types: Spellcaster, Warrior, Rock. Archetypes: Chaos, Archfiend, Buster Blader, Dark Magician, Exodia, Magnet Warrior, Toon, Union. Support: Ritual Summoning, Fusion Summoning, removal and control, card draw, Equip Spells, Staples. {0} different cards. Click to inspect.": "主なモンスターの種族：魔法使い族、戦士族、岩石族。カテゴリ：カオス、デーモン、バスター・ブレイダー、ブラック・マジシャン、エクゾディア、マグネット・ウォリアー、トゥーン、ユニオン。サポート：儀式召喚、融合召喚、除去とコントロール、ドロー、装備魔法、汎用カード。{0}種類のカード。クリックで詳細を表示。",
+ "Suggest": "提案",
+ "Suggest a deck match": "デッキに合う候補を提案"
 }

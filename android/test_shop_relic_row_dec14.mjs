@@ -18,7 +18,7 @@ for (const part of ['grid-auto-flow:column', 'grid-template-columns:none', 'grid
  assert.ok(rule.includes(part), `the relic row has ${part}`);
 assert.match(rule, /grid-auto-columns:calc\(\(100% - 16px\)\/4\.4\)/, 'about 4.4 tiles show, so the cut-off one hints at the swipe');
 assert.ok(!/touch-action:none/.test(rule), 'nothing blocks touch panning');
-assert.match(block, /\.relics:has\(>\.shop-product:nth-child\(6\)\)>\.shop-product\{scroll-snap-align:start\}/, 'tiles snap while swiping');
+assert.match(block, /\.relics:has\(>\.shop-product:nth-child\(6\)\)>\.shop-product\{scroll-snap-align:start[;}]/, 'tiles snap while swiping');
 
 // The old 5-column rule still covers 4-5 offers, and comes first so the 6+ rule wins.
 const five = block.indexOf('.relics:has(>.shop-product:nth-child(4)){grid-template-columns:repeat(5,minmax(0,1fr))}');

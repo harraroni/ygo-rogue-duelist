@@ -10,7 +10,7 @@
 // Usage: runtime/ai/node.exe tools/i18n/check_coverage.mjs [--list]   (--list prints every checked string)
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),web=path.join(root,'android/web');
-const LANGS=['de','es','fr','it','ja','ko','pt','zh','zh-tw','ar'];
+const LANGS=['de','es','fr','it','ja','ko','pt','zh','zh-tw','ar','tr'];
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const norm=s=>String(s).replace(/\s+/g,' ').trim();
 const LETTER=/[A-Za-z]/;

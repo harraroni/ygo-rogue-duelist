@@ -543,6 +543,9 @@ COUNT_LUA = {'hand': 'Duel.GetFieldGroupCount({me},LOCATION_HAND,0)', 'gy': 'Due
              'opp_monster': 'Duel.GetFieldGroupCount({op},LOCATION_MZONE,0)', 'opp_gy': 'Duel.GetFieldGroupCount({op},LOCATION_GRAVE,0)'}
 CATALOGUE['when'].update({
     'destroys_by_battle': dict(text='When {side} {monster} monster destroys a monster by battle', params={'side': 'side', 'monster': 'monster'}),
+    # Pennybags on Discord, Dec 15 ("change the battle position of a monster they control after an attack"): after damage
+    # calculation, whether the attack dealt damage, destroyed a monster or neither (the wording real cards use for this moment).
+    'damage_step_end': dict(text='At the end of the Damage Step, if {side} monster attacked', params={'side': 'side'}),
 })
 CATALOGUE['if'].update({
     'coin_heads': dict(text='a coin toss is heads', params={}),
@@ -556,6 +559,7 @@ CATALOGUE['if'].update({
 CATALOGUE['do'].update({
     'it_move': dict(text='{dest}', params={'dest': 'choice'}),
     'it_to_defense': dict(text='change it to Defense Position', params={}),
+    'it_change_position': dict(text='change its battle position', params={}),
     'it_negate': dict(text='negate its effects', params={}),
     'it_lose_atk': dict(text='it loses {n} ATK', params={'n': N(1, 100000)}),
     'it_cannot_attack': dict(text='it cannot attack this turn', params={}),
@@ -583,14 +587,14 @@ ROLLS = {'coin_heads', 'dice_at_least'}
 IT_CONDITIONS = {'it_level_at_least', 'it_level_at_most', 'it_atk_at_least', 'it_is'}
 # "it" blocks that need it on the field, and those that also work once it left (in the GY, banished...).
 FIELD_IT_ACTIONS = {'it_unaffected', 'it_gain_atk', 'it_gain_def', 'it_pierce', 'it_indestructible_battle', 'it_to_defense',
-                    'it_negate', 'it_lose_atk', 'it_cannot_attack'}
+                    'it_change_position', 'it_negate', 'it_lose_atk', 'it_cannot_attack'}
 IT_ACTIONS = FIELD_IT_ACTIONS | {'it_move', 'it_damage', 'it_gain_lp', 'it_copy_from_deck'}
 GONE_WHENS = {'destroyed', 'battle_destroyed', 'sent_to_gy', 'banished', 'tributed', 'leaves_field'}
-FIELD_WHENS = SUMMON_WHENS | ATTACK_WHENS | {'destroys_by_battle', 'battle_damage'}
+FIELD_WHENS = SUMMON_WHENS | ATTACK_WHENS | {'destroys_by_battle', 'battle_damage', 'damage_step_end'}
 IT_WHENS = FIELD_WHENS | GONE_WHENS
 # Where it_move may send it: from the field, or from where it went.
 IT_DEST = {'field': {'destroy', 'banish', 'hand', 'deck', 'gy'}, 'gone': {'banish', 'add_hand', 'deck', 'summon'}}
-FOE_WHENS = {'attack_declared', 'attack_targeted', 'battle_destroyed', 'destroys_by_battle', 'battle_damage'}
+FOE_WHENS = {'attack_declared', 'attack_targeted', 'battle_destroyed', 'destroys_by_battle', 'battle_damage', 'damage_step_end'}
 # The amount of the moment (ev): damage or LP gained. Neither feeds itself (gain LP on gaining LP...).
 EVENT_AMOUNT = {'gain_lp_event': {'battle_damage', 'damage_taken', 'opponent_damaged'},
                 'damage_event': {'battle_damage', 'damage_taken', 'lp_gained'}}
@@ -604,7 +608,7 @@ def _it_group(when, me, op):
     """Lua: the group "it" is at that moment (procedures make their own)."""
     k = when['k']
     p = me if when.get('side', 'you') == 'you' else op
-    if k in ('attack_declared', 'direct_attack'):
+    if k in ('attack_declared', 'direct_attack', 'damage_step_end'):
         return 'Group.FromCards(Duel.GetAttacker())'
     if k == 'attack_targeted':
         return 'Group.FromCards(Duel.GetAttackTarget())'
@@ -655,6 +659,9 @@ def _new_action(block, me, op):
     if k == 'it_to_defense':
         return ('do local g=it:Filter(function(c) return c:IsLocation(LOCATION_MZONE) and c:IsAttackPos() and c:IsCanChangePosition() end,nil) '
                 'if #g>0 then Duel.ChangePosition(g,POS_FACEUP_DEFENSE) end end')
+    if k == 'it_change_position':
+        return ('do local g=it:Filter(function(c) return c:IsLocation(LOCATION_MZONE) and c:IsCanChangePosition() end,nil) '
+                'if #g>0 then Duel.ChangePosition(g,POS_FACEUP_DEFENSE,POS_FACEDOWN_DEFENSE,POS_FACEUP_ATTACK,POS_FACEUP_ATTACK) end end')
     if k in ('it_damage', 'it_gain_lp'):
         how = f'Duel.Damage({op},v,REASON_EFFECT)' if k == 'it_damage' else f'Duel.Recover({me},v,REASON_EFFECT)'
         return (f'do {IT_ATK}local v=0 for c in it:Iter() do v=math.max(v,itatk(c)) end v={MULT_LUA[_choice(block, "mult")]} '
@@ -1192,6 +1199,8 @@ def _event_lines(when, me, op):
         return ['EVENT_FLIP'], f'eg:IsExists(function(c) return c:IsControler({p}) end,1,nil)'
     if k == 'attack_declared':
         return ['EVENT_ATTACK_ANNOUNCE'], f'Duel.GetAttacker():IsControler({p})'
+    if k == 'damage_step_end':
+        return ['EVENT_DAMAGE_STEP_END'], f'Duel.GetAttacker() and Duel.GetAttacker():IsControler({p})'
     if k == 'battle_damage':
         return ['EVENT_BATTLE_DAMAGE'], f'ep=={op if side == "you" else me}'
     if k == 'battle_destroyed':

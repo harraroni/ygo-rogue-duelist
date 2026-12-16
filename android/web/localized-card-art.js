@@ -125,9 +125,7 @@ function drawRtlLines(ctx,lines,size,right,top,lh){
 
 // info: {name, desc, line, kind: 'monster'|'spell'|'trap', flavor, icon}; lang: 'fr', 'ja', ...
 // fonts: {name, text} CSS families for Latin scripts. Returns the canvas.
-// textMax: the largest text size as a share of the card's height (menu cards' short lines fill their box, Dec 15);
-// nameBoost: the name drawn that much larger (menu cards).
-export function drawLocalizedCard(canvas,scan,info,{lang,scale=1.5,fonts={name:'YGO Card Name',text:'YGO Card Text'},locale,textMax,nameBoost=1}={}){
+export function drawLocalizedCard(canvas,scan,info,{lang,scale=1.5,fonts={name:'YGO Card Name',text:'YGO Card Text'},locale}={}){
  const W=Math.round(scan.width*scale),H=Math.round(scan.height*scale);
  canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -144,7 +142,7 @@ export function drawLocalizedCard(canvas,scan,info,{lang,scale=1.5,fonts={name:'
  // Name: monsters print it dark on a light box, Spells and Traps light on their coloured box.
  fill(ctx,W,H,rtl?NAME_RTL:NAME);
  ctx.fillStyle=isMon?INK:'#fdfbf4';
- const nameSize=Math.round(H*(cjk?0.042:rtl?0.043:0.046)*nameScale*nameBoost);
+ const nameSize=Math.round(H*(cjk?0.042:rtl?0.043:0.046)*nameScale);
  ctx.font=`${heavy} ${nameSize}px ${nameFont}`;
  if(!isMon){ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=H*0.004}
  if(rtl)drawRtlFitted(ctx,info.name,NAME_RTL[2]*W-W*0.012,H*0.0915,(NAME_RTL[2]-NAME_RTL[0])*W-W*0.03,nameSize,nameFont,heavy);
@@ -192,7 +190,7 @@ export function drawLocalizedCard(canvas,scan,info,{lang,scale=1.5,fonts={name:'
  ctx.font=`${style} 100px ${bodyFont}`;
  const measured=measure(ctx,info.desc||'',charWrap);
  const fits=size=>breakLines(measured,size/100,width*.99,charWrap).length*size*lineFactor<=room;
- let lo=rtl?H*0.0065:H*0.008,hi=textMax?H*textMax:rtl?H*0.0225:H*0.0215;
+ let lo=rtl?H*0.0065:H*0.008,hi=rtl?H*0.0225:H*0.0215;
  if(fits(hi))lo=hi;else for(let i=0;i<9;i++){const mid=(lo+hi)/2;if(fits(mid))lo=mid;else hi=mid}
  const size=lo;
  ctx.font=`${style} ${size}px ${bodyFont}`;

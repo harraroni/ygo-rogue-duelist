@@ -8,7 +8,7 @@ import {DEFAULT_DECK_SORT,DEFAULT_DECK_STATUS,rememberDeckSort} from './deck-sor
 import {stacksOn,groupStacks,stackButton} from './deck-stacks.js';
 import {pagedGrid} from './deck-paging.js';
 import {cardMarkVersion,noMarksLast,yesMarksFirst} from './card-marks.js';
-import {deckBarRow,deckBarFiltered,deckBarHost,deckPaneClear} from './deck-bar.js';
+import {deckBarRow,deckBarFiltered,deckBarHost,deckPaneClear,deckQuickTypes} from './deck-bar.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const DECK_TYPE_TABS=['All','Monster','Spell','Trap','Extra'];
 const TYPE_BITS={Monster:1,Spell:2,Trap:4,Extra:64};
@@ -62,7 +62,7 @@ export function deckOrder(ed,{pool,selected,lookup,run,info,searchKey}){
 // Deck status, Sort and Deselect. The type tabs became the frame box. `action(label, name, attrs)` makes a button for
 // the host UI. The second row's opening tag stays as it was: the Collector's editor adds its sections after it.
 export function deckToolbar(ed,{searchKey,sorts,action,idPrefix}){
- return `${deckBarRow(searchKey,deckBarFiltered(searchKey)||deckFiltered(ed))}<div class="draft-tabs deck-filter-row"><select id="${idPrefix}-deck-status" data-draft-deck aria-label="Deck status">${DECK_STATUS_OPTIONS.filter(([value])=>value!=='Marked'||!ed.isDraft).map(([value,label])=>`<option value="${value}" ${ed.deckStatus===value?'selected':''}>${label}</option>`).join('')}</select><select id="${idPrefix}-deck-sort" data-draft-sort aria-label="Sort cards">${sorts.map(t=>`<option value="${t}" ${ed.deckSort===t?'selected':''}>${t==='Default'?'Card frame':t}</option>`).join('')}</select>${action(deselectIcon,'deselect-all','class="deck-deselect" aria-label="Deselect all" title="Deselect all"')}<span class="deck-filter-break" aria-hidden="true"></span></div>`;
+ return `${deckBarRow(searchKey,deckBarFiltered(searchKey)||deckFiltered(ed))}<div class="draft-tabs deck-filter-row"><select id="${idPrefix}-deck-status" data-draft-deck aria-label="Deck status">${DECK_STATUS_OPTIONS.filter(([value])=>value!=='Marked'||!ed.isDraft).map(([value,label])=>`<option value="${value}" ${ed.deckStatus===value?'selected':''}>${label}</option>`).join('')}</select><select id="${idPrefix}-deck-sort" data-draft-sort aria-label="Sort cards">${sorts.map(t=>`<option value="${t}" ${ed.deckSort===t?'selected':''}>${t==='Default'?'Card frame':t}</option>`).join('')}</select>${action(deselectIcon,'deselect-all','class="deck-deselect" aria-label="Deselect all" title="Deselect all"')}<span class="deck-filter-break" aria-hidden="true"></span></div>${deckQuickTypes(searchKey)}`;
 }
 
 // The card area: one grid, or Deck and Collection panes when the screen is wide enough.
