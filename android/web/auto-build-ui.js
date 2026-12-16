@@ -1,4 +1,4 @@
-import {styles,buildDeck} from './auto-build.js';
+import {styles,styleDescriptions,buildDeck} from './auto-build.js';
 import {deckMinimum,deckMaximum} from './deck-minimum.js';
 
 // Keep locks and undo tied to physical pool positions, including duplicate and golden copies.
@@ -12,13 +12,15 @@ export function openBuilder({run,character,cards,relics,dialog,modal,esc,load,co
  const list=ids=>ids.map(i=>'<li>'+label(i)+'</li>').join('');
  const button=(id,text)=>'<button type="button" data-build="'+id+'">'+text+'</button>';
  function show(){
-  const options=styles.map(name=>'<option '+(name===s.style?'selected':'')+'>'+name+'</option>').join('');
+  const options=styles.map(name=>'<option value="'+esc(name)+'" '+(name===s.style?'selected':'')+'>'+esc(name)+'</option>').join('');
+  const description=mode=>'<p class="style-description">'+esc(styleDescriptions[mode])+'</p>';
   const prefs=s.prefs;
   const select=(key,choices)=>'<select name="'+key+'">'+choices.map(t=>'<option '+(t===prefs[key]?'selected':'')+'>'+t+'</option>').join('')+'</select>';
   const toggle=(key,label)=>'<label><input type="checkbox" name="'+key+'" '+(prefs[key]?'checked':'')+'> '+label+'</label>';
   dialog('Auto Build',`<section class="auto-build">
-   <div class="build-actions"><select aria-label="Strategy">${options}</select>
+   <div class="build-actions"><select aria-label="Strategy" aria-describedby="playstyle-help">${options}</select>
    ${button('locks','Lock cards ('+s.locks.size+')')}${s.undo?button('undo','Undo Auto Build'):''}</div>
+   <div id="playstyle-help">${description(s.style)}</div>
    <details class="build-settings" ${s.expanded?'open':''}><summary>Advanced options</summary>
     <label>Deck size ${select('sizeMode',['Automatic','Minimum','Custom'])}</label>
     ${prefs.sizeMode==='Custom'?'<label>Main Deck cards <input type="number" name="customSize" min="'+deckMinimum(run,character)+'" max="'+deckMaximum(run,character)+'" value="'+prefs.customSize+'"></label>':''}
@@ -87,6 +89,7 @@ export function openBuilder({run,character,cards,relics,dialog,modal,esc,load,co
     return name?'<strong class="hint-card">'+esc(name)+'</strong>'+esc(text.slice(name.length)):esc(text);
    };
    dialog(result.mode+' · Deck summary',`<section class="auto-build deck-summary">
+    ${description(result.mode)}
     ${metrics()}<p><b>Strategy</b> ${line('plan')}</p><p><b>Strength</b> ${line('strength')}</p>
     <p><b>Watch for</b> ${line('weakness')}</p>${breakdown()}</section>`);
   }
@@ -115,6 +118,7 @@ export function openBuilder({run,character,cards,relics,dialog,modal,esc,load,co
     const t=result.trials;
     const next=new Set(result.selected),added=result.selected.filter(i=>!old.has(i)),removed=run.selected.filter(i=>!next.has(i));
     output.innerHTML=`<h3>${result.mode} · Strength ${result.score}/100</h3>
+     ${result.mode!==s.style?description(result.mode):''}
      ${metrics()}
      <p>${quantity(result.monsters,'Monster')} · ${quantity(result.spells,'Spell')} · ${quantity(result.traps,'Trap')}</p>
      <div class="build-actions">${added.length||removed.length?button('apply','Apply Deck'):button('summary','Already selected · Summary')} ${button('cancel','Cancel')}</div>

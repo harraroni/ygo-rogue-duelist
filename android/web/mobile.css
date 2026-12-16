@@ -5858,3 +5858,4 @@ button.deck-advice-btn{color:#a8fff7;border:1px solid #36e9de;min-height:32px;pa
 .auto-build :is([data-build=trials],[data-build=stop]){width:100%;min-height:44px;margin-top:10px}
 .auto-build.deck-summary p{overflow-wrap:anywhere;line-height:1.35}
 .auto-build.deck-summary .hint-card{color:#8bfff4;font-weight:700}
+.auto-build .style-description{margin:6px 0 12px;padding-left:10px;border-left:2px solid #64d8cd;color:#d2e9ed;font-size:14px;line-height:1.4;overflow-wrap:anywhere}

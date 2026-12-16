@@ -5,7 +5,18 @@ import {makePlanner,fieldNames,fusionMaterials,matchesRitual} from './deck-requi
 import {deckMinimum,deckMaximum,extraMaximum,cardLimit,fixedDeck} from './deck-minimum.js';
 import {isExtraDeckCard} from './extra-deck.js';
 
-export const styles=['Best Available','Aggressive','Defensive','Balanced','Control','Burn','Combo','Archetype','Deck Out'];
+export const styleDescriptions={
+ 'Best Available':'Auto Build compares playstyles and picks the strongest deck it finds with your cards and settings.',
+ Aggressive:'Summon strong attackers early and push for damage before your opponent builds a defence.',
+ Defensive:'Block attacks and protect your Life Points until you have a safe chance to strike back.',
+ Balanced:'Mix attackers with protection so you can switch between defending and pushing for damage.',
+ Control:'Interrupt key plays and remove threats to limit what your opponent can do each turn.',
+ Burn:'Use card effects to drain opposing Life Points, even when you can’t land a direct attack.',
+ Combo:'Bring cards together so their effects set up a bigger play than any one card could make alone.',
+ Archetype:'Build around a family of monsters that share a name, type or attribute and benefit from the same support.',
+ 'Deck Out':'Wear down your opponent’s deck. They lose when they have to draw and have no cards left.'
+};
+export const styles=Object.keys(styleDescriptions);
 const sum=(xs,f)=>xs.reduce((n,x)=>n+Number(f(x)),0);
 const pieces=['Exodia the Forbidden One',...['Right Arm','Left Arm','Right Leg','Left Leg'].map(x=>x+' of the Forbidden One')];
 const count=(xs,key)=>{
