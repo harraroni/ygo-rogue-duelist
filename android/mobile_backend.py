@@ -253,6 +253,23 @@ def dispatch(raw):
   import endless
   endless.next_loop(g,run)
  elif action=='auto':g.auto_deck(run)
+ elif action=='build-affinity':
+  import relic_affinity, archetype_relics, approved_relics, challenge_levels
+  keys=list(run.get('artifacts',[]))
+  if run.get('mirror_copy'):keys.append(run['mirror_copy'])
+  if run.get('challenge_level')==-1:keys=[]
+  tests=[]
+  for key in keys:
+   test=archetype_relics.weight_test(key,run)
+   if callable(test):tests.append(test)
+   groups=list(relic_affinity.EXTRA_RULES.get(key,()))
+   if test is None and key in relic_affinity.RULES:groups.append(relic_affinity.RULES[key])
+   for tags,_ in groups:
+    tests.append(lambda c,tags=tags:bool(relic_affinity.card_tags(c).intersection(tags)))
+  opening=1 if approved_relics.has(run,'rulebook') else 5+g.amount(run,'opening')
+  hand=challenge_levels.curse_opening_hand(run,approved_relics.opening(run,opening))
+  return partial(dict(hand=hand,affinity={cid:sum(bool(test(g.BY_ID[cid])) for test in tests) for cid in set(run['pool'])},
+                      identities={cid:g.limit_identity(cid) for cid in set(run['pool'])}))
  elif action=='fill-preview':return partial(g.fill_picks(run))
  elif action=='deselect-all':
   if content.fixed_deck(run):raise ValueError('This character uses a fixed deck.')

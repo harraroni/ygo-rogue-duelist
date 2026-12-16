@@ -32,3 +32,19 @@ Saves are app-private and use Android AtomicFile. Duel responses are journaled a
 - [ocgcore-wasm](https://github.com/n1xx1/ocgcore-wasm), version 0.1.2; MIT wrapper with Project Ignis core licensing.
 - [Pyodide](https://pyodide.org/), version 0.27.7; Mozilla Public License 2.0 runtime.
 - Card/character/game images and music remain copyrighted by their original owners. See `../assets/CREDITS.md` and the runtime texture/sound credits. Private, unofficial fan experiment.
+
+## Rogue Duel-ish fork
+
+In the solo campaign deck editor, tap **Auto Build** to compare strategies or pick one yourself. Lock individual copies before previewing. Apply shows a short strategy report. Reopen Auto Build for one-step undo. Locks and undo last for the current pool in this session.
+
+Strength is a heuristic based on card effects, combinations, relics and deck balance. The opening estimate samples 1,000 hands and counts hands with a starter or multiple answers and fewer than three demanding summons. Neither measure predicts a win rate.
+
+On macOS, install Pillow, Node, Android Studio, SDK platform 35 and build-tools 36.0.0. From the repository root run the following commands.
+
+```sh
+git submodule update --init --depth 1
+python3 tools/build_android.py
+node android/test_auto_build.mjs
+```
+
+The build accepts JAVA_HOME, ANDROID_HOME and ANDROID_BUILD_TOOLS overrides. The fork uses com.harraroni.rogueduelish and a separate local signing key. Keep android/signing/private-experiment.jks private and backed up for future updates.

@@ -19,8 +19,8 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Download, verify and install only a newer, identically signed version of this app. */
 public final class UpdateActivity extends Activity {
-    private static final String API="https://api.github.com/repos/Thronior/ygo-rogue-duelist/releases/latest";
-    private static final String MANIFEST="https://github.com/Thronior/ygo-rogue-duelist/releases/latest/download/release-manifest.json";
+    private static final String API="https://api.github.com/repos/harraroni/ygo-rogue-duelist/releases/latest";
+    private static final String MANIFEST="https://github.com/harraroni/ygo-rogue-duelist/releases/latest/download/release-manifest.json";
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean closed;
     private volatile HttpsURLConnection connection;
@@ -114,7 +114,7 @@ public final class UpdateActivity extends Activity {
             String name=names.next();JSONObject file=files.getJSONObject(name);
             if(!name.equals("YGO-Rogue-Android.apk")&&!name.matches("ygo-update-[0-9a-f]{64}\\.delta\\.gz"))continue;
             assets.put(new JSONObject().put("name",name).put("size",file.getLong("bytes")).put("digest","sha256:"+file.getString("sha256"))
-                .put("browser_download_url","https://github.com/Thronior/ygo-rogue-duelist/releases/download/"+tag+"/"+name));
+                .put("browser_download_url","https://github.com/harraroni/ygo-rogue-duelist/releases/download/"+tag+"/"+name));
         }
         return new JSONObject().put("tag_name",tag).put("draft",false).put("prerelease",false).put("assets",assets);
     }

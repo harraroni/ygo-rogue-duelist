@@ -171,7 +171,7 @@ public final class MainActivity extends Activity {
     private static final String MODS_FOLDER_PATH="/__mods-folder/";
     private static final long MAX_MOD_BYTES=2L*1024*1024*1024;
     public final class SaveStore {
-        // The mods folder (user, 2026-12-07; the game's mod-folder.js): Android/data/com.shadowrun.game/files/Mods,
+        // The mods folder (user, 2026-12-07; the game's mod-folder.js): Android/data/com.harraroni.rogueduelish/files/Mods,
         // reachable from a PC over USB and from file managers that open Android/data. The game lists it at start and
         // installs each new ZIP once. Same README as the Windows and Linux apps' ModsFolder.cs.
         private final java.util.regex.Pattern modName=java.util.regex.Pattern.compile("^[^\\\\/:*?\"<>|\\x00-\\x1f]{1,120}\\.(zip|ygomod)$",java.util.regex.Pattern.CASE_INSENSITIVE);
@@ -185,7 +185,7 @@ public final class MainActivity extends Activity {
             +"- ZIPs up to 2 GB are installed from here. A large one takes a minute or more: it is ready at the next start.\n"
             +"- While a mod is on, online rooms only match players with the same mods, and only global statistics are\n"
             +"  uploaded.\n\n"
-            +"This folder is Android/data/com.shadowrun.game/files/Mods: connect the phone to a PC with USB to copy ZIPs\n"
+            +"This folder is Android/data/com.harraroni.rogueduelish/files/Mods: connect the phone to a PC with USB to copy ZIPs\n"
             +"here, or use \"Install a mod...\" in the Mods window to pick a ZIP on the phone.\n\n"
             +"Make mods without code with the Mod Maker: https://mod-maker.ygo-rogue.pages.dev\n"
             +"How mods work: https://github.com/Thronior/ygo-rogue-duelist/tree/mod-maker/docs/modding\n";

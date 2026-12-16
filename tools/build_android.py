@@ -230,7 +230,15 @@ def stored_aligned(archive,name,source):
  archive.writestr(info,data)
 
 def build():
- BUILD.mkdir(exist_ok=True);jdk=next((DEP/'jdk').glob('jdk-*'));sdk=DEP/'sdk';bt=sdk/'android-15';platform=sdk/'android-35/android.jar'
+ BUILD.mkdir(exist_ok=True)
+ if os.name=='nt':
+  jdk=next((DEP/'jdk').glob('jdk-*'));sdk=DEP/'sdk';bt=sdk/'android-15';platform=sdk/'android-35/android.jar'
+ else:
+  jdk=Path(os.environ.get('JAVA_HOME','/Applications/Android Studio.app/Contents/jbr/Contents/Home'))
+  sdk=Path(os.environ.get('ANDROID_HOME',Path.home()/'Library/Android/sdk'))
+  bt=sdk/'build-tools'/os.environ.get('ANDROID_BUILD_TOOLS','36.0.0')
+  platform=sdk/'platforms/android-35/android.jar'
+ exe='.exe' if os.name=='nt' else ''
  def run(args):subprocess.run([str(x) for x in args],check=True,cwd=A)
  def reset_build_dir(path):
   resolved=path.resolve();build_root=BUILD.resolve()
@@ -239,19 +247,19 @@ def build():
   resolved.mkdir(parents=True)
   return resolved
  classes=BUILD/'classes';classes.mkdir(exist_ok=True)
- run([jdk/'bin/javac.exe','-encoding','UTF-8','-source','8','-target','8','-classpath',platform,'-d',classes,*list((A/'src').rglob('*.java'))])
- run([jdk/'bin/jar.exe','cf',BUILD/'classes.jar','-C',classes,'.'])
- run([jdk/'bin/java.exe','-cp',bt/'lib/d8.jar','com.android.tools.r8.D8','--min-api','29','--lib',platform,'--output',BUILD,BUILD/'classes.jar'])
+ run([jdk/('bin/javac'+exe),'-encoding','UTF-8','-source','8','-target','8','-classpath',platform,'-d',classes,*list((A/'src').rglob('*.java'))])
+ run([jdk/('bin/jar'+exe),'cf',BUILD/'classes.jar','-C',classes,'.'])
+ run([jdk/('bin/java'+exe),'-cp',bt/'lib/d8.jar','com.android.tools.r8.D8','--min-api','29','--lib',platform,'--output',BUILD,BUILD/'classes.jar'])
  code=int(time.time()//60);version=(ROOT/'VERSION').read_text().strip()
  # AAPT2 writes .flat resources into an output directory; passing a .zip file here crashes it.
  compiled_resources=reset_build_dir(BUILD/'compiled-resources')
- run([bt/'aapt2.exe','compile','--dir',A/'res','-o',compiled_resources])
+ run([bt/('aapt2'+exe),'compile','--dir',A/'res','-o',compiled_resources])
  flat_resources=sorted(compiled_resources.glob('*.flat'))
  if not flat_resources:raise RuntimeError('AAPT2 did not produce any compiled resources')
  linked_resources=reset_build_dir(BUILD/'linked-resources')
  for folder in (A/'res').rglob('*'):
   if folder.is_dir():(linked_resources/'res'/folder.relative_to(A/'res')).mkdir(parents=True,exist_ok=True)
- run([bt/'aapt2.exe','link',*flat_resources,'-o',linked_resources,'--output-to-dir','--manifest',A/'AndroidManifest.xml','-I',platform,'--replace-version','--version-code',str(code),'--version-name',version])
+ run([bt/('aapt2'+exe),'link',*flat_resources,'-o',linked_resources,'--output-to-dir','--manifest',A/'AndroidManifest.xml','-I',platform,'--replace-version','--version-code',str(code),'--version-name',version])
  with zipfile.ZipFile(BUILD/'unsigned.apk','w',zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
   for p in sorted(linked_resources.rglob('*')):
    if p.is_file():
@@ -270,7 +278,7 @@ def build():
  with zipfile.ZipFile(BUILD/'unsigned.apk') as archive:
   if archive.getinfo('resources.arsc').compress_type!=zipfile.ZIP_STORED:
    raise RuntimeError('Android resource table must be stored uncompressed in the APK')
- unsigned=BUILD/'unsigned.apk';aligned=BUILD/'aligned.apk';zipalign=bt/'zipalign.exe'
+ unsigned=BUILD/'unsigned.apk';aligned=BUILD/'aligned.apk';zipalign=bt/('zipalign'+exe)
  # Don't rewrite a valid archive: this bundled zipalign can crash after truncating its output.
  checked=subprocess.run([str(zipalign),'-c','4',str(unsigned)],cwd=A,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  if checked.returncode==0:shutil.copy2(unsigned,aligned)
@@ -278,13 +286,13 @@ def build():
   run([zipalign,'-f','4',unsigned,aligned])
   run([zipalign,'-c','4',aligned])
  key=A/'signing/private-experiment.jks';key.parent.mkdir(exist_ok=True)
- if not key.exists():run([jdk/'bin/keytool.exe','-genkeypair','-keystore',key,'-storepass','shadowrun-private','-keypass','shadowrun-private','-alias','shadowrun','-dname','CN=Shadow Run Private Experiment','-keyalg','RSA','-keysize','2048','-validity','10000'])
+ if not key.exists():run([jdk/('bin/keytool'+exe),'-genkeypair','-keystore',key,'-storepass','shadowrun-private','-keypass','shadowrun-private','-alias','shadowrun','-dname','CN=Shadow Run Private Experiment','-keyalg','RSA','-keysize','2048','-validity','10000'])
  release=ROOT/'releases';release.mkdir(exist_ok=True)
  apk=Path(os.environ.get('ANDROID_APK_OUTPUT',str(release/'YGO-Rogue-Android.apk'))).resolve()
  apk.parent.mkdir(parents=True,exist_ok=True)
  from android_delta import archive_base
  archive_base(apk)
- sign=[jdk/'bin/java.exe','-jar',bt/'lib/apksigner.jar']
+ sign=[jdk/('bin/java'+exe),'-jar',bt/'lib/apksigner.jar']
  run(sign+['sign','--ks',key,'--ks-key-alias','shadowrun','--ks-pass','pass:shadowrun-private','--out',apk,aligned])
  run(sign+['verify','--verbose',apk])
  run([zipalign,'-c','4',apk])

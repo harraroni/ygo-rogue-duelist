@@ -15,7 +15,7 @@ import java.io.FileNotFoundException;
  *  installs with -115 "User rejected permissions"; opening the APK in the system installer works there). Not exported:
  *  only an installer this app grants the URI to can read it, and only the one update UpdateActivity has pending. */
 public final class UpdateApkProvider extends ContentProvider {
-    static final String AUTHORITY = "com.shadowrun.game.update";
+    static final String AUTHORITY = "com.harraroni.rogueduelish.update";
     static final String TYPE = "application/vnd.android.package-archive";
     static Uri uri(String filename) { return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(filename).build(); }
 

@@ -286,6 +286,7 @@ import {lpText} from './lp-cap.js';
 import {statText,signedStatText} from './stat-cap.js';
 import {adminAction,isDuelAdmin,showAdminText} from './room-admin.js';
 import {cheatModeOn,cheatButton,cheatPanel,setCheatTab,setRelicFilter,wireCheatPanel,syncRelicGroups} from './cheat-mode.js';
+import {openBuilder} from './auto-build-ui.js';
 import {floppyIcon,deckSlots,slotFromDeck,deckFromSlot,withSlot,deckSlotsMarkup,saveOverMarkup} from './deck-slots.js';
 
 import {cardRecord,groupCards,duelProjection,archetypeNames,visibleInspection} from './dual-screen-model.js';
@@ -650,7 +651,7 @@ async function cheatAct(raw){
 }
 function cheatRunValue(field){const tag=!!(snapshot?.tag||tagUI?.session),run=tag?tagUI?.view?.run:state.run;return Number(run?.[field])||0}
 modal.addEventListener('close',()=>modal.classList.remove('cheat-modal'));
-function shell(title,body,tools='',cls=''){const slots=screen==='draft'&&state.run&&!fixedDeck(state.run,character()),copy=runSnapshotButton();app.innerHTML=`<div class="page ${cls}${slots?' has-deck-slots':''}${copy?' has-run-snapshot':''}"><header><h2>${title}</h2><div class="tools">${tools}${copy}${slots?btn('Saved decks','deck-slots'):''}${screen==='draft'||screen==='routes'?btn(relicEyeIcon,'relic-ledger','aria-label="Relics" title="Relics"','navigation-icon-button'):''}${cheatVisible()?cheatButton():''}${screen==='settings'?'':btn('Settings','settings')}${btn('<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>','title','aria-label="Menu" title="Menu"','navigation-icon-button')}</div></header>${body}</div>`}
+function shell(title,body,tools='',cls=''){const slots=screen==='draft'&&state.run&&!fixedDeck(state.run,character()),copy=runSnapshotButton();app.innerHTML=`<div class="page ${cls}${slots?' has-deck-slots':''}${copy?' has-run-snapshot':''}"><header><h2>${title}</h2><div class="tools">${tools}${copy}${slots?btn('Auto Build','auto-build')+btn('Saved decks','deck-slots'):''}${screen==='draft'||screen==='routes'?btn(relicEyeIcon,'relic-ledger','aria-label="Relics" title="Relics"','navigation-icon-button'):''}${cheatVisible()?cheatButton():''}${screen==='settings'?'':btn('Settings','settings')}${btn('<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>','title','aria-label="Menu" title="Menu"','navigation-icon-button')}</div></header>${body}</div>`}
 
 // Copy snapshot (SoulSuma's dual-screen patch, Dec 15 2026) on solo draft, shop and routes: an icon like its neighbours.
 // As a text button it squeezed the title to nothing on portrait phones (412 px: "Build your deck" over the LP).
@@ -3825,6 +3826,20 @@ if(a==='difficulty-mode'){confirmModeRun(content,el.dataset.mode,{dialog,btn});r
  if(a==='deselect-all'&&screen==='draft'){dialog('Deselect all?',`<p>Take every card out of your deck?</p>${btn('Deselect all','deselect-all-confirm','','primary')}`);return}
  if(a==='deselect-all'||a==='deselect-all-confirm'){if(a==='deselect-all-confirm')modal.close();flushDraftTap();await command('deselect-all');updateDraft();return}
 
+ if(a==='auto-build'&&screen==='draft'){
+  await settleDeckTaps();
+  const run=state.run;
+  if(screen!=='draft'||!run||fixedDeck(run,character()))return;
+  const relics=await command('build-affinity');
+  if(screen!=='draft'||state.run!==run)return;
+  openBuilder({run,character:character(),cards:run.pool.map(card),relics,dialog,modal,esc,
+   load:async indices=>{
+    if(screen!=='draft'||state.run!==run)throw Error('Deck changed. Reopen Auto Build.');
+    await command('deck-load',indices);
+    modal.close();renderDraft();playUISound('deck-select');
+   }});
+  return;
+ }
  if(a==='auto'){flushDraftTap();await command('auto');updateDraft();return}
  // Saved decks (deck-slots.js): taps still waiting reach the deck before a slot is saved or loaded.
  if(a==='deck-slots'&&screen==='draft'){await settleDeckTaps();if(screen==='draft')dialog('Saved decks',deckSlotsWindow());return}

@@ -13,7 +13,7 @@ import java.io.FileNotFoundException;
 
 /** Serves the image the player copies or shares (cache/share/*.png) read-only to the apps they paste or share it into. */
 public final class ShareImageProvider extends ContentProvider {
-    static final String AUTHORITY = "com.shadowrun.game.share";
+    static final String AUTHORITY = "com.harraroni.rogueduelish.share";
     static File directory(Context context) { return new File(context.getCacheDir(), "share"); }
     static Uri uri(String filename) { return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(filename).build(); }
 

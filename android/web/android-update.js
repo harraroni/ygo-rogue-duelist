@@ -3,8 +3,8 @@ export function newerVersion(remote,local){
  const a=parse(remote),b=parse(local);if(!a||!b)return false;
  for(let i=1;i<4;i++){if(+a[i]!==+b[i])return +a[i]>+b[i];}return false;
 }
-const API='https://api.github.com/repos/Thronior/ygo-rogue-duelist/releases/latest';
-const MANIFEST='https://github.com/Thronior/ygo-rogue-duelist/releases/latest/download/release-manifest.json';
+const API='https://api.github.com/repos/harraroni/ygo-rogue-duelist/releases/latest';
+const MANIFEST='https://github.com/harraroni/ygo-rogue-duelist/releases/latest/download/release-manifest.json';
 // GitHub is slow or blocked in mainland China and its API allows 60 calls an hour per shared IP (Discord, 2026-11-21).
 // gh-proxy.org relays the release manifest with CORS; Chinese players ask it first, everyone else only if the API fails.
 // Each mirror must also be in index.html's connect-src.

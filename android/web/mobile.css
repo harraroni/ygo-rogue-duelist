@@ -5685,3 +5685,17 @@ button.deck-bar-box.on{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px 
 :root[data-duel-theme="paper"] .draft-deck-page .draft-summary :is(p,.draft-count){color:#ffffff;font-weight:800}
 :root[data-duel-theme="paper"] .draft-deck-page>header{background:none}
 /* === end Paper Duel Look === */
+
+/* Campaign Auto Build */
+.auto-build{width:min(520px,80vw);max-width:100%;margin:auto;text-align:left}
+.auto-build .build-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.auto-build :is(button,select,input:not([type=checkbox]),summary){min-height:38px;padding:7px 10px;max-width:100%;cursor:pointer}
+.auto-build summary{border-top:1px solid #7897a566}
+.auto-build .build-lists{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow-wrap:anywhere}
+.auto-build ul{padding-inline-start:18px}
+.auto-build .build-locks{overflow:auto;max-height:45dvh}
+.auto-build .build-locks label{display:flex;align-items:center;gap:8px;padding:8px;min-height:38px}
+.auto-build .build-locks label:has(:checked){background:#44989a44}
+.auto-build input[type=checkbox]{width:20px;height:20px;flex:none}
+.auto-build [data-build=apply]{background:#146353;color:white}
+@media(max-width:700px){#app .deck-rework>header>.tools:has([data-do=auto-build]){flex-wrap:wrap}}
