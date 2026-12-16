@@ -46,3 +46,46 @@ assert.equal(consistency([{starter:true}],1),100);
 const twins=Array.from({length:21},(_,i)=>({...dragon,id:i+1,data:{...dragon.data,level:4}}));
 assert.ok(buildDeck(run,{},twins,{affinity:{21:2}},'Balanced').selected.includes(20));
 console.log('PASS Auto Build strategies, locks, fusion materials, summaries, limits, relics and sampling');
+
+// A Fusion must be playable from the final selection even if the pool is much larger.
+const gaia=byName('Gaia the Dragon Champion'),knight=byName('Gaia The Fierce Knight');
+const curse=byName('Curse of Dragon'),poly=byName('Polymerization');
+const fillers=cards.filter(c=>c.data.type===17&&c.level===4&&c.race!=='Dragon').slice(0,30);
+const buildWith=(items,locks=[],rules={},style='Best Available')=>{
+ const stock=[...items,...fillers];
+ const r={...run,pool:stock.map(c=>c.id),selected:[0],...rules};
+ return buildDeck(r,{},stock,{},style,locks).selected.map(i=>stock[i]);
+};
+for(const partial of [[],[poly],[knight,curse],[knight,poly],[curse,poly],[byName('Spiral Spear Strike')]]){
+ assert.ok(!buildWith([gaia,...partial]).includes(gaia));
+}
+assert.throws(()=>buildWith([gaia,poly],[0]),/Gaia The Fierce Knight/);
+assert.throws(()=>buildWith([gaia,knight,curse],[0]),/Polymerization or Fusion Gate/);
+for(const spell of [poly,byName('Fusion Gate')]){
+ const items=[gaia,knight,curse,spell];
+ for(const built of [buildWith(items,[0]),buildWith(items,[],{},'Combo')]){
+  assert.ok(items.every(c=>built.includes(c)));
+ }
+ // All Main Deck slots are locked to unrelated cards.
+ assert.ok(!buildWith(items,Array.from({length:20},(_,i)=>i+4)).includes(gaia));
+}
+assert.ok(buildWith([gaia,knight,curse],[0],{artifacts:['fusion_time']}).includes(gaia));
+assert.ok(!buildWith([gaia,knight,curse,poly],[],{deck_rules:{cards:{[curse.id]:0}}}).includes(gaia));
+const ultimate=byName('Blue-Eyes Ultimate Dragon');
+assert.ok(!buildWith([ultimate,dragon,dragon,poly]).includes(ultimate));
+assert.ok(!buildWith([ultimate,dragon,dragon,dragon,poly],[],{artifacts:['cursed_singleton_pact']}).includes(ultimate));
+const xy=[byName('XY-Dragon Cannon'),byName('X-Head Cannon'),byName('Y-Dragon Head')];
+assert.ok(xy.every(c=>buildWith(xy,[0]).includes(c)));
+const five=byName('Five-Headed Dragon');
+assert.ok(!buildWith([five,poly,dragon,dragon,curse,curse]).includes(five));
+assert.ok(buildWith([five,poly,dragon,dragon,dragon,curse,curse],[0]).includes(five));
+// An archetype mentioned after the material line is not an extra requirement.
+const skull=[byName('Black Skull Dragon'),byName('Summoned Skull'),byName('Red-Eyes Black Dragon'),poly];
+assert.ok(skull.every(c=>buildWith(skull,[0]).includes(c)));
+console.log('PASS Fusion summon checks for missing, locked, duplicate, generic and contact materials');
+
+// Every stock Fusion needs more than an empty Extra Deck slot. Use only
+// unrelated level-four monsters and no fusion spell for the negative cases.
+for(const fusion of cards.filter(c=>c.data.type&64)){
+ assert.ok(!buildWith([fusion],[],{},'Balanced').includes(fusion),fusion.name);
+}

@@ -1,3 +1,4 @@
+import {makePlanner} from './deck-requirements.js';
 import {deckMinimum,deckMaximum,extraMaximum,cardLimit,fixedDeck} from './deck-minimum.js';
 import {isExtraDeckCard} from './extra-deck.js';
 
@@ -10,10 +11,10 @@ const count=(xs,key)=>{
  return m;
 };
 function profile(c,i,{affinity={},identities={}}){
- const d=c.data,t=d.type,mon=!!(t&1),level=d.level&255,text=t&16?'':c.desc||'';
+ const d=c.data,t=d.type,mon=!!(t&1),level=(d.level??c.level)&255,text=t&16?'':c.desc||'';
  const extra=isExtraDeckCard(c),tribute=mon&&level>4&&!extra;
  const needs=mon&&(/cannot be normal summoned|must (?:first )?be special summoned/i.test(text)||!!(t&128));
- const starter=mon&&!tribute&&!needs&&!extra;
+ const starter=mon&&!tribute&&!needs&&!extra&&level>0&&!/cannot be summoned unless/i.test(text);
  const draw=/draw (?:\d|a card)|add .*from your deck to your hand/i.test(text);
  const disrupt=/negate|destroy .*?(?:monster|card|spell|trap)|banish .*?(?:monster|card)|return .*?to the hand/i.test(text);
  const guard=/cannot be destroyed|cannot attack|negate the attack|end the battle phase|prevent .*damage/i.test(text);
@@ -82,84 +83,95 @@ export function buildDeck(run,character,cards,relics={},style=styles[0],locks=[]
  const options=pool.filter(x=>!locked.has(x.i)&&legal(x,reserved));
  const available=[...pinned,...options],themes=themeKeys(available);
  const names=new Set(available.map(x=>x.c.name));
- // Only reward a named fusion package if all material copies and a fusion spell are available.
- const quantities=count(available,x=>x.c.name);
- const packages=available.filter(x=>x.extra&&(x.c.data.type&64)&&x.refs.length&&
-  [...count(x.refs,n=>n)].every(([n,k])=>(quantities.get(n)||0)>=k));
- const fusion=names.has('Polymerization')?packages
-  .filter(x=>locked.has(x.i)||pinned.length-held.length<extras)
-  .sort((a,b)=>b.base-a.base)[0]:null;
- const materials=fusion?count(fusion.refs,n=>n):new Map();
- if(fusion)materials.set('Polymerization',1);
+ const plan=makePlanner(run,available,legal,include,extras);
+ const seed=plan({main:held,extra:pinned.filter(x=>x.extra),used:reserved},pinned,deckMaximum(run,character),true);
+ const targetSize=Math.max(size,seed.main.length);
+ const extraOptions=options.filter(x=>x.extra).sort((a,b)=>b.base-a.base);
+ // Compare a complete summon route to an ordinary build, including the cost
+ // of the Main Deck slots it takes. All other Extras must use the final deck.
+ const routes=[];
+ for(const x of [...extraOptions,...options.filter(x=>x.mon&&!x.extra&&(x.c.data.type&128))]){
+  if(seed.main.includes(x)||seed.extra.includes(x))continue;
+  const candidate=plan(seed,[x],targetSize);
+  if(candidate)routes.push(candidate);
+  if(routes.length===3)break;
+ }
  const complete=pieces.every(n=>names.has(n));
  const supported=styles.slice(1).filter(s=>{
   if(s==='Archetype')return themes.length;
   if(s==='Burn'||s==='Deck Out')return sum(available,x=>s==='Burn'?x.burn:x.mill)>=2;
-  if(s==='Combo')return complete||fusion||available.some(x=>!x.extra&&x.refs.some(n=>names.has(n)));
+  if(s==='Combo')return complete||routes.length||seed.extra.length||available.some(x=>!x.extra&&x.refs.some(n=>names.has(n)));
   return true;
  });
  if(style!==styles[0]&&!supported.includes(style))throw Error('Too few matching cards. Try Best Available or another style.');
  let best;
  for(const mode of style===styles[0]?supported:[style]){
   for(const theme of mode==='Archetype'?themes:[null]){
-   for(const ratio of mode==='Aggressive'?[.5,.6]:[.4,.5]){
-    const deck=held.slice(),used=new Map(reserved),chosen=new Set(held.map(x=>x.c.name));
-    const target=Math.round(size*ratio);
+   const starts=mode==='Combo'&&routes.length?routes:[seed,...routes.slice(0,1)];
+   for(const start of starts)for(const ratio of mode==='Aggressive'?[.5,.6]:[.4,.5]){
+    let state=start,deck=state.main;
+    const chosen=new Set(deck.map(x=>x.c.name));
+    const target=Math.round(targetSize*ratio);
     let monsters=sum(deck,x=>x.mon),heavy=sum(deck,x=>x.tribute||x.needs);
-    const wanted=new Set(held.flatMap(x=>x.refs)),copies=count(held,x=>x.c.name);
-    const taken=new Set(locked);
-    let grave=held.some(x=>x.grave),banishes=held.some(x=>x.banishes);
+    const wanted=new Set(deck.flatMap(x=>x.refs));
+    const taken=new Set(deck.map(x=>x.i));
+    let grave=deck.some(x=>x.grave),banishes=deck.some(x=>x.banishes);
     const ranks=options.filter(x=>!x.extra).map(x=>{
      const focus=theme&&x.tags.includes(theme)?4:0;
      const combo=mode==='Combo'&&x.refs.some(n=>names.has(n))?3:0;
      const score=x.base+x.style[mode]+focus+combo+(old.has(x.i) ? .08 : 0);
      return {x,score};
     });
-    while(deck.length<size){
+    while(deck.length<targetSize){
      let pick,value=-Infinity;
      for(const {x,score} of ranks){
-      if(taken.has(x.i)||!legal(x,used))continue;
+      if(taken.has(x.i)||!legal(x,state.used))continue;
       const name=x.c.name;
-      const packageBonus=(materials.get(name)||0)>(copies.get(name)||0)?(mode==='Combo'?10:1.5):0;
       const conflict=(grave&&x.banishes)||(banishes&&x.grave);
       const synergy=x.refs.some(n=>chosen.has(n))?2:x.refs.length&&!x.refs.some(n=>names.has(n))?-3:0;
-      const s=score+synergy+packageBonus-(conflict?4:0)
-        -(name==='Polymerization'&&!fusion?4:0)
+      const s=score+synergy-(conflict?4:0)
+        -(['Polymerization','Fusion Gate'].includes(name)?6:0)
         +(complete&&mode==='Combo'&&pieces.includes(name)&&!chosen.has(name)?12:0)
         +(wanted.has(x.c.name)?2:0)
         +(x.mon===(monsters<target)?2.3:0)
-        -(x.mon&&monsters>=target||!x.mon&&deck.length-monsters>=size-target?3:0)
-        -((x.tribute||x.needs)&&heavy>=size*.15?5:0)
+        -(x.mon&&monsters>=target||!x.mon&&deck.length-monsters>=targetSize-target?3:0)
+        -((x.tribute||x.needs)&&heavy>=targetSize*.15?5:0)
         -(pieces.includes(x.c.name)&&(!complete||chosen.has(x.c.name))?6:0);
       if(s>value){pick=x;value=s}
      }
-     if(!pick)throw Error('Not enough legal Main Deck cards to reach the minimum.');
-     deck.push(pick);chosen.add(pick.c.name);taken.add(pick.i);
-     copies.set(pick.c.name,(copies.get(pick.c.name)||0)+1);
-     grave ||= pick.grave;banishes ||= pick.banishes;
-     pick.refs.forEach(n=>wanted.add(n));
-     include(pick,used);
-     monsters+=+pick.mon;heavy+=+(pick.tribute||pick.needs);
+     if(!pick)break;
+     taken.add(pick.i);
+     const next=plan(state,[pick],targetSize);
+     if(!next)continue;
+     for(const added of next.main.slice(deck.length)){
+      chosen.add(added.c.name);taken.add(added.i);
+      grave ||= added.grave;banishes ||= added.banishes;
+      added.refs.forEach(n=>wanted.add(n));
+      monsters+=+added.mon;heavy+=+(added.tribute||added.needs);
+     }
+     state=next;deck=state.main;
     }
+    if(deck.length<targetSize)continue;
     const rate=consistency(deck,relics.hand);
     const quality=sum(deck,x=>x.base+(x.refs.some(n=>chosen.has(n))?1.5:x.refs.length?-1:0)
       +(x.burn&&mode==='Burn'||x.mill&&mode==='Deck Out'?1:0)
-      +(theme&&x.tags.includes(theme) ? .45 : 0))/size;
-    const assembled=fusion&&[...materials].every(([n,k])=>copies.get(n)>=k);
-    const score=quality*8+rate*.35+(assembled?5:0)-(grave&&banishes?5:0)+Math.min(8,sum(deck,x=>x.disrupt))
-       -Math.max(0,heavy-size*.15)*2+(pieces.every(n=>chosen.has(n))?12:0);
-    if(best&&score<=best.score)continue;
-    const extra=pinned.filter(x=>x.extra);
-    const fits=x=>x===fusion&&assembled?20:x.refs.length&&x.refs.every(n=>chosen.has(n))?10:0;
-    for(const x of options.filter(x=>x.extra).sort((a,b)=>fits(b)+b.base-fits(a)-a.base)){
-     if(extra.length>=extras)break;
-     if(legal(x,used)){extra.push(x);include(x,used)}
+      +(theme&&x.tags.includes(theme) ? .45 : 0))/targetSize;
+    for(const x of extraOptions){
+     if(state.extra.length>=extras)break;
+     if(state.extra.includes(x)||!legal(x,state.used))continue;
+     state=plan(state,[x],targetSize)||state;
     }
+    const extra=state.extra;
+    const score=quality*8+rate*.35+(extra.length||deck.some(x=>x.c.data.type&128)?5:0)-(grave&&banishes?5:0)+Math.min(8,sum(deck,x=>x.disrupt))
+       -Math.max(0,heavy-targetSize*.15)*2+(pieces.every(n=>chosen.has(n))?12:0);
+    if(best&&score<=best.score)continue;
+    if(!plan(state,[...deck,...extra],targetSize,false,true))continue;
     best={score,mode,rate,report:scoutingReport(deck,mode,rate),selected:[...deck,...extra].map(x=>x.i),monsters,
       spells:sum(deck,x=>!!(x.c.data.type&2)),traps:sum(deck,x=>!!(x.c.data.type&4)),extra:extra.length};
    }
   }
  }
+ if(!best)throw Error('Not enough legal Main Deck cards with verified support. Try unlocking cards or building manually.');
  best.score=Math.max(0,Math.min(100,Math.round(best.score)));
  return best;
 }
