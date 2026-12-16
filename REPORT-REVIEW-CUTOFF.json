@@ -1,9 +1,9 @@
 {
-  "exclusiveAfter": "2026-12-16T11:18:43Z",
+  "exclusiveAfter": "2026-12-16T20:55:52Z",
   "scope": "YGO Rogue Duelist Discord messages, Flag behaviour reports and replay submission timestamps",
   "policy": "Review submissions strictly after this successful release cutoff. Refresh after every published update; older reports may reproduce approved fixes.",
-  "previous": "2026-12-16T10:30:20Z",
-  "release": "0.2.65",
+  "previous": "2026-12-16T11:18:43Z",
+  "release": "0.2.66",
   "ucRosterUpdatedAt": "2026-11-27T01:16:18.243721+00:00",
-  "note": "Rogue Duel-ish v0.2.65 published on the harraroni fork. The cutoff records publication time. No community reports were reviewed for this release."
+  "note": "Rogue Duel-ish v0.2.66 published on the harraroni fork. The cutoff records publication time. No community reports were reviewed for this release."
 }
