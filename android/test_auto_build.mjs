@@ -89,3 +89,31 @@ console.log('PASS Fusion summon checks for missing, locked, duplicate, generic a
 for(const fusion of cards.filter(c=>c.data.type&64)){
  assert.ok(!buildWith([fusion],[],{},'Balanced').includes(fusion),fusion.name);
 }
+
+// A summary can point at a payoff but must leave the material choices to the player.
+const {scoutingReport}=await import('./web/deck-hints.js');
+const {profile:describe}=await import('./web/auto-build.js');
+function scout(names,mode,extra=[],reserveShortfall=0){
+ const picked=[...names,...extra].map((name,i)=>describe(byName(name),i));
+ const result=scoutingReport(picked.slice(0,names.length),picked.slice(names.length),{mode,rate:90,reserveShortfall});
+ const shown=Object.values(result.names);
+ assert.equal(shown.length,new Set(shown).size);
+ for(const [key,name] of Object.entries(result.names)){
+  assert.ok([...names,...extra].includes(name));
+  assert.ok(result[key].startsWith(name+' '));
+ }
+ return result;
+}
+const balanced=scout(['Mystical Elf','Luster Dragon','Dark Elf'],'Balanced');
+assert.match(balanced.plan,/Mystical Elf.*2000 DEF/);
+assert.match(balanced.strength,/Luster Dragon.*1900 ATK/);
+assert.match(balanced.weakness,/Dark Elf.*1,000 LP/);
+const fusion=scout(['Gaia The Fierce Knight','Curse of Dragon','Polymerization','Kuriboh'],'Combo',['Gaia the Dragon Champion']);
+assert.match(fusion.plan,/Gaia the Dragon Champion.*2600 ATK/);
+assert.doesNotMatch(JSON.stringify(fusion),/Gaia The Fierce Knight|Curse of Dragon|Polymerization/);
+assert.match(scout(['Needle Worm','Waboku'],'Deck Out').plan,/Needle Worm.*five/);
+assert.match(scout(['Des Koala','Gemini Elf'],'Burn').plan,/Des Koala.*hand/);
+assert.match(scout(['Mystical Elf','Waboku','Pot of Greed'],'Defensive',[],6).weakness,/remaining draws/);
+const thin=scout(['Luster Dragon','Dragon Treasure','Mystical Elf',...Array(19).fill('Kuriboh')],'Aggressive');
+assert.match(thin.weakness,/Dragon Treasure.*few matching/);
+console.log('PASS deck-specific hints, distinct names, hidden materials and draw warnings');

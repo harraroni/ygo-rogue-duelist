@@ -25,6 +25,8 @@ Every style tries monster targets of 40%, 50% and 60%. Identical selections shar
 
 The builder gives extra weight to efficient attackers, removal and selected combat effects. When choosing additional cards, it discounts repeated situational effects, support cards and expensive summons. This affects ranking only. Locks and required materials still follow the normal copy limits.
 
+The summary uses only the final selection, including the Extra Deck. Each section can highlight one card. It avoids repeating the same card or pairing cards that name each other. Hints draw on printed stats, selected card effects and deck composition. They omit material lists and play sequences. A deck-wide observation fills in when there is no suitable card to highlight.
+
 A playable start is a heuristic based on 1,000 deterministic hands drawn without replacement. It checks starters, answers, costly summons and several target and material conditions. Synergy measures target coverage and matching references among dependent cards. Neither figure predicts win rate.
 
 Cyan ranks show the last shop suggestion. Checking or unchecking an item preserves the numbers. Press Suggest again to account for the updated cart and remaining budget. A stock change resets the list. Sold or locked items lose their badges.

@@ -1,3 +1,4 @@
+import {scoutingReport} from './deck-hints.js';
 import {effectTests,supportedEffect,individual,redundancy,metrics,evaluateQuality,strategyFit,survivalValue,drawReserve,depletion} from './deck-quality.js';
 import {supportFor,coverage} from './card-support.js';
 import {makePlanner,fieldNames,fusionMaterials,matchesRitual} from './deck-requirements.js';
@@ -273,42 +274,10 @@ export function buildDeck(run,character,cards,relics={},style=styles[0],locks=[]
  best.spells=sum(final,x=>!!(x.c.data.type&2));
  best.traps=sum(final,x=>!!(x.c.data.type&4));
  best.extra=winner.extra.length;
- best.report=scoutingReport(final,best.mode,best.rate);
- if(final.some(x=>x.support.length&&coverage(x,all)<.4))best.report.weakness='Some support cards have very few reliable targets.';
- if(best.reserveShortfall>=4)best.report.weakness='Fast draws or a long duel could empty your deck.';
+ best.report=scoutingReport(final,winner.extra,best);
  // Map the unbounded ranking utility to a display index with diminishing returns.
  best.score=Math.round(100/(1+Math.exp((65-best.utility)/22)));
  return best;
-}
-
-function scoutingReport(deck,mode,rate){
- const plan={
-  Aggressive:'Press for early damage before the board fills up.',
-  Defensive:'Weather the first attacks and wait for a safe opening.',
-  Balanced:'Trade cards early, then switch to attacking when the board clears.',
-  Control:'Slow their strongest plays and win a few small trades.',
-  Burn:'Chip away at Life Points outside battle.',
-  Combo:'Give your support cards time to come together.',
-  Archetype:'Let monsters with shared traits support each other.',
-  'Deck Out':'Stretch the duel and put pressure on their remaining draws.'
- };
- const n=deck.length,answers=sum(deck,x=>x.disrupt),draws=sum(deck,x=>x.draw);
- const traits=[
-  [answers,'Several cards can interrupt an opposing play.'],
-  [draws,'You have ways to refill your hand.'],
-  [sum(deck,x=>x.guard||x.c.defense>=1900),'A sturdy defensive line can buy time.'],
-  [sum(deck,x=>x.starter&&x.c.atk>=1600),'Your early monsters can apply pressure.'],
-  [sum(deck,x=>x.burn),'You can deal damage through a crowded board.'],
-  [sum(deck,x=>x.extend&&!x.needs),'Extra summons can help rebuild your field.']
- ].sort((a,b)=>b[0]-a[0]);
- const strength=traits[0][0]?traits[0][1]:sum(deck,x=>x.starter)?'Some monsters can get going without tributes.':'Your power is concentrated in the later turns.';
- const weakness=rate<80?'Some opening hands may be slow to get going.':
-  answers<n*.12?'Few answers if a threat sticks.':
-  draws<n*.1?'Recovering from an empty hand may be difficult.':
-  sum(deck,x=>x.tribute||x.needs)>=n*.15?'Demanding summons can clog your hand.':
-  sum(deck,x=>x.guard)<n*.1?'Limited protection against a sudden attack.':
-  'Trading too many cards at once can leave your field exposed.';
- return {plan:plan[mode],strength,weakness};
 }
 
 // Try complete packages against the best compact deck. Added cards must repay

@@ -82,10 +82,13 @@ export function openBuilder({run,character,cards,relics,dialog,modal,esc,load,co
     '</p><small>Estimated scores out of 100. Lower risk is better.</small></details>';
   }
   function summary(){
-   const {plan,strength,weakness}=result.report;
-   dialog(result.mode+' · Deck summary',`<section class="auto-build">
-    ${metrics()}<p><b>Strategy</b> ${plan}</p><p><b>Strength</b> ${strength}</p>
-    <p><b>Watch for</b> ${weakness}</p>${breakdown()}</section>`);
+   const line=key=>{
+    const text=result.report[key],name=result.report.names[key];
+    return name?'<strong class="hint-card">'+esc(name)+'</strong>'+esc(text.slice(name.length)):esc(text);
+   };
+   dialog(result.mode+' · Deck summary',`<section class="auto-build deck-summary">
+    ${metrics()}<p><b>Strategy</b> ${line('plan')}</p><p><b>Strength</b> ${line('strength')}</p>
+    <p><b>Watch for</b> ${line('weakness')}</p>${breakdown()}</section>`);
   }
   root.onclick=e=>{
    const action=e.target.closest('[data-build]')?.dataset.build;
