@@ -1,4 +1,4 @@
-# Auto Build summon audit
+# Auto Build summon and effect audit
 
 The builder checks the selected cards before showing a result. It can add missing pieces from the collection while there is room. A locked card with no supported route produces an error. Unsupported optional cards are skipped. A player can still build manually.
 
@@ -10,12 +10,18 @@ The stock campaign contains 2,137 era entries and 7 custom cards. The 2,144 dist
 
 | Result | Cards | Meaning |
 | --- | ---: | --- |
-| Rule checked | 734 | A planner rule or target weighting applies. This can be a preference, such as a Field Spell with few beneficiaries. |
-| Contextual | 834 | The text mentions circumstances such as an opponent action, a cost or the Graveyard. These flags alone do not force deck inclusions. |
+| Rule checked | 751 | A planner rule or target weighting applies. This can be a preference, such as a Field Spell with few beneficiaries. |
+| Contextual | 817 | The text mentions circumstances such as an opponent action, a cost or the Graveyard. These flags alone do not force deck inclusions. |
 | No dependency detected | 575 | No dependency rule or contextual pattern matched. |
 | Unresolved | 1 | Amphibious Bugroth lacks Defender of the Sea in the standard pool. |
 
 This is an automated structural audit with targeted checks of card wording. A pass does not establish that every effect works under every board state. Dark Scorpion Combination uses an older name for Cliff in its text. The rule uses the actual catalogue name.
+
+## Card effects
+
+The CSV records printed effects, script filenames, duel API calls, effect codes and warnings. The audit checks 1,558 scripts and 586 normal monsters without scripts. It cross-checks the damage list against script calls, separating seven controller-only cases. It also checks deck discards against reviewed exceptions. The 115 potential damage sources and 19 deck depletion sources include conditional effects. Timing, who controls the card, opponent actions and the state of the field can still matter.
+
+Burn excludes piercing, reflected battle damage and prevention. Deck Out distinguishes forced draws and opposing deck removal from hand discard. Both styles need two qualifying physical cards in the selected Main Deck. Highly situational effects such as a specific opposing discard trigger receive less weight. The 12 Union monsters require compatible partners, with an exception for Y-Dragon Head used to make YZ-Tank Dragon. Armor Exe needs a counter source. A source in the deck does not guarantee counters at both Standby Phases.
 
 ## Deck size and suggestions
 
@@ -33,9 +39,19 @@ Cyan ranks show the last shop suggestion. Checking or unchecking an item preserv
 
 The shop uses the same planner, plus the campaign’s prices, purchase restrictions, pack odds and relic scores. It considers available singles, affordable pairs, bundles and items already in the cart. It checks whether an existing card can be spared and recognises support in the unused collection. Recommendations do not purchase items. Pack ranking starts with individual inclusion chances. Before recommending a pack, the shop tests eight independent samples using the actual pack generator and an isolated random stream. Each rebuild holds the baseline style and Main Deck size fixed. The shop counts samples with a newly selected card, reports the average number selected and discounts packs that often miss. This does not predict the next pull. Where samples or a legal baseline are unavailable, the fallback uses the largest individual fit probability as a lower bound for any potential fit.
 
-The shop rebuilds before and after shortlisted single-card purchases and pairs, checking up to four options per step. It requires a selected physical copy from each item, then looks for improved utility or a new Extra Deck route. Deals later in the basket need stronger evidence. Forecasts assume Best Available with default settings, and exclude future random pulls. A different strategy, manual locks or opening a pack can change the result.
+The shop rebuilds before and after shortlisted single-card purchases and pairs, checking up to four options per step. It requires a selected physical copy from each item, then looks for improved utility or a new Extra Deck route. Deals later in the basket need stronger evidence. Forecasts use Best Available with default settings. The shop rechecks suggested singles and pairs after later additions. For a mixed basket it requires the singles to survive at least three of four sampled rebuilds. An unopened cart pack without samples defers single recommendations until it is opened. A different strategy, manual locks or opening a pack can change the result.
 
-Optional monster effects are scored separately from legal summons. The builder discounts supported patterns such as missing Union partners, discard costs, Counter Traps and field requirements. This coverage is not exhaustive. Ratings for offense, defense, recovery, resources and dead-card risk are relative indices. The opening measure looks for a useful starter and follow-up rather than a win.
+Optional monster effects are scored separately from legal summons. The builder discounts unsupported searches, discard costs, Counter Traps and field requirements. This coverage is not exhaustive. Ratings for offense, defense, recovery, resources and dead-card risk are relative indices. The opening measure looks for a useful starter and follow-up rather than a win.
+
+### Late-game survival and preview speed
+
+From the fourth duel onward, Auto Build gives more weight to attack protection, removal and recovery. This increases after the second boss. Low LP also reduces the appeal of costly attacks and upkeep. Healing bonuses take Zombie’s Bargain and Reversed Remedy into account. Shop advice distinguishes immediate LP, survival at lethal damage and healing after a victory. It discounts post-victory healing before the ninth duel.
+
+Automatic sizing checks the chosen deck again for repeated draws, excavation and attack restrictions that block its own threats. At risk, it can add up to four supported cards without lowering the estimated reliable start rate by more than three percentage points from the first expansion. The deck limit still applies. Minimum and Custom bypass this step. The summary can flag the risk even when no suitable replacement is available.
+
+After the second boss, a player below 3,000 LP gets more cautious advice on shadow relics that weaken defenders, reduce opening options or cost LP. A healthier run retains the usual scoring.
+
+The opening-hand sampler reuses only the shuffled slot indices for a given deck and hand size. It recomputes card properties and dependencies for each deck. Shop forecasts and offer evaluations are local to a single Suggest request. Unopened packs share a deterministic inventory, but still receive separate random pack trials. Mixed baskets can stop early as soon as the three-of-four retention test is decided.
 
 ## Optional CPU trials
 
@@ -65,7 +81,7 @@ Run from the repository root after generating Android content.
 - `python3 tools/test_deck_advice.py` checks read-only shop data, cart costs, unlocks and relic choices.
 - `node android/test_auto_build.mjs` covers strategies, locks, copy limits, incomplete collections and final deck selection.
 - `node android/test_deck_requirements.mjs` covers 78 Fusion recipes, 20 Ritual Monsters, 22 Ritual Spells, 60 restricted monsters in isolation and additional fixtures.
-- `python3 tools/test_auto_build_campaign.py` exercises six seeded starts per character, excluding fixed decks. All 204 editable starts produced a Best Available result. Of 1,836 attempts, the campaign validator accepted 1,488 generated decks. Of these, 1,325 exceeded the minimum and sizes ranged from 20 to 30. The remaining 348 were unavailable specialist styles with too few matching cards.
+- `python3 tools/test_auto_build_campaign.py` exercises six seeded starts per character, excluding fixed decks. All 204 editable starts produced a Best Available result. Of 1,836 attempts, the campaign validator accepted 1,508 generated decks. Of these, 1,432 exceeded the minimum and sizes ranged from 20 to 31. The remaining 328 were unavailable specialist styles with too few matching cards.
 
 ## Limits
 

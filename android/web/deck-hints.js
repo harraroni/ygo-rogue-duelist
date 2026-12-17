@@ -1,5 +1,5 @@
 import {coverage} from './card-support.js';
-import {supportedEffect} from './deck-quality.js';
+import {supportedEffect,stallsOwnAttack} from './deck-quality.js';
 
 // Each observation stands alone. Never quote effect text, recipes or partner names.
 const impact=new Map(Object.entries({
@@ -58,7 +58,7 @@ export function scoutingReport(main,extra,{mode,rate,reserveShortfall}){
  const all=main.concat(extra),names={},used=[];
  const live=main.filter(x=>supportedEffect(x,all)&&(!x.support.length||coverage(x,all)>0));
  const strongest=(cards,stat)=>cards.reduce((best,x)=>!best||x.c[stat]>best.c[stat]?x:best,null);
- const starters=main.filter(x=>x.starter),attackers=starters.filter(x=>x.c.atk>=1600);
+ const starters=main.filter(x=>x.starter&&!x.warning),attackers=starters.filter(x=>x.c.atk>=1600);
  const walls=starters.filter(x=>x.c.defense>=1800);
  const free=x=>used.every(y=>y.c.name!==x.c.name&&y.key!==x.key&&!x.refs.includes(y.c.name)&&!y.refs.includes(x.c.name));
  function hint(section,x,line){
@@ -83,18 +83,19 @@ export function scoutingReport(main,extra,{mode,rate,reserveShortfall}){
    const group=starters.map(x=>main.filter(y=>y.mon&&y.c.race&&y.c.race===x.c.race))
     .sort((a,b)=>b.length-a.length)[0];
    if(group?.length>=3){
-    const x=strongest(group.filter(y=>y.starter),'atk');
+    const x=strongest(group.filter(y=>y.starter&&!y.warning),'atk');
     return hint('plan',x,'is one of '+group.length+' '+x.c.race+' monsters. Keep that type on the field when you can.');
    }
   }
   if(mode==='Burn'){
    const x=live.find(y=>burn.has(y.c.name));
    if(x)return hint('plan',x,burn.get(x.c.name));
-   const pierce=live.find(y=>y.mon&&/inflict piercing battle damage/i.test(y.c.desc));
-   if(pierce)return hint('plan',pierce,'can push damage through a defending monster. Low DEF leaves an opening.');
+   const source=live.find(y=>y.burn&&!y.narrow);
+   if(source)return hint('plan',source,'can deal effect damage. Watch for its activation window even when attacks are blocked.');
   }
   if(mode==='Deck Out'){
    const x=live.find(y=>y.c.name==='Needle Worm'||y.mill);
+   if(x?.forcedDraw)return hint('plan',x,'can speed up their draws, but may give them more options. Compare deck sizes first.');
    if(x?.c.name==='Needle Worm')return hint('plan',x,'can take five cards off their deck. A long duel favours you if you stay ahead on draws.');
    if(x)return hint('plan',x,'puts pressure on their remaining deck. Compare both deck sizes before settling in for a long duel.');
   }
@@ -120,14 +121,22 @@ export function scoutingReport(main,extra,{mode,rate,reserveShortfall}){
   if(wall&&walls.includes(used[0]))return hint('strength',wall,'is one of '+walls.length+' early defenders with at least 1,800 DEF. You have cover if the first one falls.');
   if(wall)return hint('strength',wall,'can hold the line with '+wall.c.defense+' DEF without needing a Tribute.');
   if(hitter)return hint('strength',hitter,attackers.length===1?'can apply early pressure with '+hitter.c.atk+' ATK.':'is one of '+attackers.length+' early attackers with at least 1,600 ATK.');
-  const big=strongest(all.filter(x=>free(x)&&x.mon&&x.c.atk>=2000),'atk');
+  const big=strongest(all.filter(x=>free(x)&&x.mon&&!x.warning&&x.c.atk>=2000),'atk');
   if(big)return hint('strength',big,'offers '+big.c.atk+' ATK once established. That can break a defensive stalemate.');
   const x=starters.find(free);
   if(x)return hint('strength',x,'can get you back on the field without a Tribute after a board wipe.');
   return starters.length+' of your '+main.length+' Main Deck cards are potential early monsters.';
  }
  function weakness(){
+  const danger=main.find(x=>free(x)&&(x.selfDestruct||x.fragile))||main.find(x=>free(x)&&x.warning);
+  if(danger)return hint('weakness',danger,danger.warning);
+  const stall=main.find(x=>free(x)&&stallsOwnAttack(x,main));
+  if(stall)return hint('weakness',stall,'can hold back most of your attackers too. A long standoff could cost you the duel.');
   if(reserveShortfall>=4){
+   const dig=live.find(y=>free(y)&&['Reasoning','Monster Gate','Magical Merchant'].includes(y.c.name));
+   if(dig)return hint('weakness',dig,'can go through several cards at once. Count your remaining draws before using it.');
+   const repeat=live.find(y=>free(y)&&['Des Lacooda','Royal Magical Library','Heart of the Underdog'].includes(y.c.name));
+   if(repeat)return hint('weakness',repeat,'can keep drawing cards. Watch your remaining draws if the field stalls.');
    const x=live.find(y=>free(y)&&/^(Pot of Greed|Graceful Charity|Morphing Jar|Card Destruction|Cyber Jar|Reckless Greed|Painful Choice)$/.test(y.c.name));
    if(x)return hint('weakness',x,'can burn through your '+main.length+'-card deck quickly. Count your remaining draws in a long duel.');
   }

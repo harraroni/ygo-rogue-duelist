@@ -117,3 +117,6 @@ assert.match(scout(['Mystical Elf','Waboku','Pot of Greed'],'Defensive',[],6).we
 const thin=scout(['Luster Dragon','Dragon Treasure','Mystical Elf',...Array(19).fill('Kuriboh')],'Aggressive');
 assert.match(thin.weakness,/Dragon Treasure.*few matching/);
 console.log('PASS deck-specific hints, distinct names, hidden materials and draw warnings');
+assert.match(scout(['Luster Dragon','Gemini Elf','Axe Raider','Gravity Bind'],'Aggressive').weakness,/Gravity Bind.*attackers/);
+assert.match(scout(['Luster Dragon','Gemini Elf','Monster Gate'],'Aggressive',[],7).weakness,/Monster Gate.*remaining draws/);
+assert.match(scout(['Luster Dragon','Gemini Elf','Des Lacooda'],'Aggressive',[],7).weakness,/Des Lacooda.*remaining draws/);

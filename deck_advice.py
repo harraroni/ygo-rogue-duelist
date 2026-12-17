@@ -1,5 +1,7 @@
 """Read-only recommendations for the solo shop and relic choices."""
 from collections import Counter
+from pathlib import Path
+import json
 import campaign as game
 import content
 import approved_relics as rules
@@ -8,6 +10,11 @@ import shop_rewards as rewards
 import payment
 import pack_odds
 import random
+
+
+# Keep the shop's deck diagnosis separate from reward generation.
+DAMAGE = frozenset(json.loads((Path(__file__).parent/'data/effect-damage.json').read_text(encoding='utf8')))
+UNRELIABLE_STARTS = {'Nuvia the Wicked', 'Boar Soldier', 'Armor Exe', 'Archfiend General'}
 
 
 def relic_tests(run):
@@ -41,9 +48,11 @@ class Deck:
         self.owned = Counter(game.limit_identity(i) for i in run['pool'] if i in game.BY_ID)
         self.tags = Counter(t for c in self.cards for t in affinity.card_tags(c))
         self.roles = Counter(k for c in self.cards for k in
-                             ('draw','monster_removal','spelltrap_removal','burn','stall','heal')
+                             ('draw','monster_removal','spelltrap_removal','stall','heal')
                              if rewards.matches(c,k))
-        self.starters = sum(game.normal_starter(c['id']) for c in self.monsters)
+        self.roles['burn'] = sum(c['name'] in DAMAGE for c in self.cards)
+        self.starters = sum(game.normal_starter(c['id']) for c in self.monsters
+                            if c['name'] not in UNRELIABLE_STARTS)
         self.memo = {}
         self.tests = relic_tests(run)
         self.features = Counter(t for c in self.cards for t in affinity.card_weight_tags(c))
@@ -74,7 +83,7 @@ class Deck:
             if affinity.canonical_id(i) in related:
                 value += 4
                 reason = 'Links directly to a card in your deck.'
-            elif self.roles['burn'] >= 2 and rewards.matches(card,'burn'):
+            elif self.roles['burn'] >= 2 and card['name'] in DAMAGE:
                 value += 3
                 reason = 'Adds direct damage to your burn plan.'
             elif self.tags['high_def'] >= 3 and 'high_def' in affinity.card_tags(card):
@@ -110,6 +119,28 @@ class Deck:
         burn = self.roles['burn']
         spells = sum(bool(c['data']['type'] & 2) for c in self.cards)
         low_lp = self.run.get('lp',8000) < 3000
+        stage = self.run.get('round',0)
+        late = stage >= 3
+        effect = info.get('effect')
+        # Recovery after victory cannot rescue a low-LP opening or help in the final duel.
+        if late and key == 'ankh':
+            if not rules.can_heal(self.run,between=True):
+                return -1,'Your current relics prevent healing between duels.'
+            return (20 if low_lp else 12),'Adds 2,000 LP before the next duel.'
+        if late and effect == 'phoenix':
+            return (18 if low_lp else 12),'Can save you from a lethal hit.'
+        if late and (effect == 'standby' and tag == 'healing' or key == 'patient_guardian'):
+            if not rules.can_heal(self.run) or rules.has(self.run,'cursed_reversed_remedy'):
+                return -1,'Your current relics interfere with LP recovery.'
+            return (13 if low_lp else 10),'Can restore LP during the duel.'
+        if late and effect in ('shop_heal','victory_heal','coin_heal'):
+            if stage >= 8 or not rules.can_heal(self.run,between=True):
+                return 0,'Little opportunity for healing between duels.'
+            if effect == 'coin_heal':
+                return 4,'Recovery after a win depends on coins left unspent.'
+            return 8+info['amount']/250,'Restores LP after victories, starting after your next win.'
+        if late and key == 'straw_doll':
+            return 20,'Blocks the first battle damage on each opposing turn.'
         if specific:
             score = min(9,3+hits) if hits else -2
             why = f'Matches {hits} selected card{"s" if hits != 1 else ""}.'
@@ -131,6 +162,15 @@ class Deck:
             normal = self.tags['normal']
             attack = sum((c.get('atk') or 0)>=1600 for c in self.monsters)
             tradeoffs = {
+                'glass_treasury': (-5, 'Extra coins cost you recovery between duels.'),
+                'wounded_merchant': (-7 if low_lp else -2, 'Discounts cost 1,000 starting LP each duel.'),
+                'barbarians_rage': (-4 if low_lp else 0, 'Forced attacks can expose your weaker monsters.'),
+                'loaded_purse': (-3, 'The extra enemy LP can prolong dangerous duels.'),
+                'starving_library': (6 if n >= 30 else 2, 'Extra draws help in a large deck, but watch the hand limit.'),
+                'scorched_clock': (-6 if low_lp else -2, 'Repeated damage can leave you short of LP in the next duel.'),
+                'scorching_strikes': (-3, 'Halving your battle damage gives opponents more turns to recover.'),
+                'duelists_wager': (-5 if low_lp else 1, 'Even one enemy attack can cost extra LP.'),
+                'warriors_vow': (4 if attack >= 6 else 2, 'Boosts attacks without spending LP, but restricts position changes.'),
                 'singleton_pact': (6-duplicates*2, f'{duplicates} duplicate copies would have to come out.'),
                 'giants_oath': (high*2-(m-high)*.5, f'Boosts {high} high-level monsters but hurts your smaller ones.'),
                 'ashen_nursery': (self.tags['level:low']-high, 'Favors small monsters over tribute monsters.'),
@@ -139,10 +179,10 @@ class Deck:
                 'shield_bash': (walls*1.5-attack*.4, f'{walls} high-DEF monsters could turn defense into pressure.'),
                 'brittle_armor': (walls-attack*.4, 'Trades attack power for a stronger defense.'),
                 'cracked_sword': (attack-walls, 'Favors attacking over defending.'),
-                'zombies_bargain': (attack-self.roles['heal']*3, 'Rewards attackers but shuts off LP gain.'),
-                'blood_crown': (attack-(6 if low_lp else 1), 'Boosts your attackers at a recurring LP cost.'),
+                'zombies_bargain': (min(6,attack)-self.roles['heal']*3-(5 if low_lp else 0), 'Rewards attackers but shuts off LP gain.'),
+                'blood_crown': (-5 if low_lp else min(5,attack-1), 'Boosts your attackers at a recurring LP cost.'),
                 'reversed_remedy': (2-3*(burn+self.roles['heal']), 'Reverses effect damage and healing.'),
-                'defense_proficiency': (burn+walls-attack*.5, 'Buys time but cuts your battle damage.'),
+                'defense_proficiency': ((7 if low_lp else 3)+burn+walls*.5-attack*.25, 'Buys time but cuts your battle damage.'),
                 'anime_rule_3': (high*2-m*.4, f'{high} high-level monsters could bypass tributes.'),
                 'fusion_fever': (self.tags['fusion']*2-high, 'Favors Fusion plays over tribute summons.'),
                 'spell_sanctuary': (spells*.7, f'Changes the timing of your {spells} Spells.'),
@@ -152,6 +192,17 @@ class Deck:
                 'berserkers_pact': (attack-self.tags['flip']*3, 'Extra attacks cost you the ability to Set monsters.'),
                 'speed_duelist': (attack-self.roles['stall']*3, 'Pays off if you can finish duels quickly.'),
             }
+            # After the second boss only a few shops remain. Avoid trading
+            # away combat strength for income that may never be spent.
+            if stage >= 6 and low_lp:
+                tradeoffs.update({
+                    'golden_grave': (-2, 'Extra coins only arrive after winning, and your defenders lose 400 DEF.'),
+                    'reckless_spear': (-3, 'Direct attacks cost 700 ATK, leaving your monsters exposed.'),
+                    'blind_fortune': (0, 'Going second for more coins has little time to pay off.'),
+                    'premature_triumph': (0, 'Going first costs a card in every opening hand.'),
+                    'cursed_refund': (1, 'Pack refunds come with higher single-card prices.'),
+                    'blood_toll': (-5, 'Buying upgrades would spend LP needed for the final duels.'),
+                })
             score,why = tradeoffs.get(shadow,(score,why))
         return score,why
 

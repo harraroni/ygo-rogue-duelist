@@ -1,5 +1,6 @@
+import {effectProfile} from './card-effects.js';
 import {scoutingReport} from './deck-hints.js';
-import {effectTests,supportedEffect,individual,redundancy,metrics,evaluateQuality,strategyFit,survivalValue,drawReserve,depletion} from './deck-quality.js';
+import {effectTests,supportedEffect,individual,redundancy,metrics,evaluateQuality,strategyFit,survivalValue,drawReserve,depletion,stallsOwnAttack} from './deck-quality.js';
 import {supportFor,coverage} from './card-support.js';
 import {makePlanner,fieldNames,fusionMaterials,matchesRitual} from './deck-requirements.js';
 import {deckMinimum,deckMaximum,extraMaximum,cardLimit,fixedDeck} from './deck-minimum.js';
@@ -28,12 +29,11 @@ export function profile(c,i,{affinity={},identities={}}={}){
  const d=c.data,t=d.type,mon=!!(t&1),level=(d.level??c.level)&255,text=t&16?'':c.desc||'';
  const extra=isExtraDeckCard(c),tribute=mon&&level>4&&!extra;
  const needs=mon&&(/cannot be normal summoned|must (?:first )?be special summoned/i.test(text)||!!(t&128));
- const starter=mon&&!tribute&&!needs&&!extra&&level>0&&!/cannot be summoned unless/i.test(text);
- const draw=/draw (?:\d|a card)|add .*from your deck to your hand/i.test(text);
- const disrupt=/negate|destroy .*?(?:monster|card|spell|trap)|banish .*?(?:monster|card)|return .*?to the hand/i.test(text);
- const guard=/cannot be destroyed|cannot attack|negate the attack|end the battle phase|prevent .*damage/i.test(text);
- const burn=/inflict .*?damage to your opponent|your opponent takes .*damage/i.test(text);
- const mill=/send .*top .*opponent.s deck|opponent discards .*deck|opponent.*sends .*deck to .*graveyard|both players discard .*hands/i.test(text);
+ const effect=effectProfile(c,text),{burn,mill}=effect;
+ const starter=!effect.selfDestruct&&!['Armor Exe','Archfiend General'].includes(c.name)&&mon&&!tribute&&!needs&&!extra&&level>0&&!/cannot be summoned unless/i.test(text);
+ const draw=!effect.narrow&&!['The Bistro Butcher','Solemn Wishes','Sasuke Samurai #3'].includes(c.name)&&/draw (?:\d|a card)|add .*from your deck to your hand/i.test(text);
+ const disrupt=!effect.narrow&&/negate|destroy .*?(?:monster|card|spell|trap)|banish .*?(?:monster|card)|return .*?to the hand/i.test(text.replace(/destroy this card/gi,''));
+ const guard=!effect.narrow&&!effect.warning&&/cannot be destroyed|cannot attack|negate the attack|end the battle phase|prevent .*damage/i.test(text);
  const extend=/special summon|summon .*token/i.test(text);
  const refs=[...text.matchAll(/["“]([^"”\n]+)["”]/g)].map(m=>m[1]).filter(n=>n!==c.name);
  const tribes=[c.race,c.attribute].filter(Boolean);
@@ -44,21 +44,41 @@ export function profile(c,i,{affinity={},identities={}}={}){
  const atk=Math.max(0,c.atk??d.attack??0)/1000,def=Math.max(0,c.defense??d.defense??0)/1000;
  const base=(mon?atk*1.65+def*.42+!!(t&32)*.6-(tribute?(level>=7?3:1.8):0)-needs*2:2)
    +draw*2.6+disrupt*2+extend*1.35+guard+burn*.45+relicBonus;
- const x={i,c,support:supportFor(c),mon,extra,starter,tribute,needs,draw,disrupt,guard,burn,mill,extend,refs,tags,base,
+ const x={i,c,...effect,support:supportFor(c),mon,extra,starter,tribute,needs,draw,disrupt,guard,extend,refs,tags,base,
   grave,banishes,key:identities[c.id]||d.alias||c.id,style:{Aggressive:atk*1.4+starter+extend+disrupt,Defensive:def*1.35+guard*3,
-   Balanced:starter*.6+draw+disrupt,Control:disrupt*3+draw+guard,Burn:burn*6+guard*2,
+   Balanced:starter*.6+draw+disrupt,Control:disrupt*3+draw+guard,Burn:(!effect.narrow&&burn)*6+guard*2,
    Combo:extend*2+draw*2+!!refs.length,Archetype:0,'Deck Out':mill*7+guard*2}};
  x.effects=effectTests(x);
  x.effectValue=x.effects.length?draw*2.6+disrupt*2+extend*1.35+guard+burn*.45+.6:0;
- x.base+=individual(x);
+ x.base+=individual(x)-(x.narrow?5:0);
  return x;
+}
+
+// The shuffle depends only on deck and hand size. Reuse the same 1,000
+// permutations across candidates without keeping any run or card data.
+const samples=new Map();
+function openingIndices(n,size){
+ const key=n+'/'+size;
+ if(samples.has(key))return samples.get(key);
+ const cards=Array.from({length:n},(_,i)=>i),out=new Uint32Array(size*1000);
+ let seed=37;
+ for(let i=0;i<out.length;i++){
+  const j=i%size;
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+  const k=j+Math.floor(seed/4294967296*(n-j));
+  [cards[j],cards[k]]=[cards[k],cards[j]];
+  out[i]=cards[j];
+ }
+ if(samples.size>=16)samples.delete(samples.keys().next().value);
+ if(out.length<=32000)samples.set(key,out);
+ return out;
 }
 
 // Sample without replacement. The same seed makes comparisons and repeated previews stable.
 export function consistency(deck,hand=5,extra=[],run={}){
- let seed=37,ok=0;
+ let ok=0;
  const live=new Set(deck.filter(x=>supportedEffect(x,deck)));
- const strong=new Set(deck.filter(x=>x.starter&&(!x.c||x.c.atk>=1500||x.c.defense>=1800||
+ const strong=new Set(deck.filter(x=>x.starter&&!x.warning&&(!x.c||x.c.atk>=1500||x.c.defense>=1800||
   live.has(x)&&(x.disrupt||x.draw||x.extend))));
  const checks=new Map();
  const has=k=>run.challenge_level!==-1&&(run.artifacts?.includes(k)||run.mirror_copy===k);
@@ -89,29 +109,31 @@ export function consistency(deck,hand=5,extra=[],run={}){
    });
   }));
  }
- const cards=deck.slice(),size=Math.min(hand,cards.length);
+ const size=Math.min(hand,deck.length),indices=openingIndices(deck.length,size);
+ const traits=deck.map(x=>{
+  const playable=live.has(x),pressure=strong.has(x);
+  const response=playable&&!x.tribute&&!x.needs&&(x.disrupt||x.guard||x.draw);
+  return {checks:checks.get(x),special:special.get(x),starter:+!!x.starter,
+   pressure:+pressure,response:+!!response,follow:+!!(pressure||response),
+   burden:+!!((!playable&&!x.starter)||x.tribute||x.needs)};
+ });
+ const handCards=new Array(size);
  for(let trial=0;trial<1000;trial++){
   let starts=0,answers=0,heavy=0,dead=0,pressure=0,follow=0;
+  const offset=trial*size;
+  if(checks.size||special.size)for(let j=0;j<size;j++)handCards[j]=deck[indices[offset+j]];
   for(let j=0;j<size;j++){
-   seed=(Math.imul(1664525,seed)+1013904223)>>>0;
-   const k=j+Math.floor(seed/4294967296*(cards.length-j));
-   [cards[j],cards[k]]=[cards[k],cards[j]];
-  }
-  for(let j=0;j<size;j++){
-   const x=cards[j];
-   if(checks.has(x)&&checks.get(x).some(({targets,count})=>{
-    for(let k=0;k<size;k++)if(targets.has(cards[k])&&!--count)return false;
+   const t=traits[indices[offset+j]];
+   if(t.checks&&t.checks.some(({targets,count})=>{
+    for(let k=0;k<size;k++)if(targets.has(handCards[k])&&!--count)return false;
     return true;
    })){dead++;continue}
-   if(special.has(x)&&!special.get(x)(cards.slice(0,size))){dead++;continue}
-   starts+=Number(!!x.starter);
-   pressure+=Number(strong.has(x));
-   if(!live.has(x)&&!x.starter){dead++;continue}
-   const response=live.has(x)&&!x.tribute&&!x.needs&&(x.disrupt||x.guard||x.draw);
-   answers+=Number(!!response);
-   // A card can start or follow up, never both from a single copy.
-   if(strong.has(x)||response)follow++;
-   heavy+=Number(!!(x.tribute||x.needs));
+   if(t.special&&!t.special(handCards)){dead++;continue}
+   starts+=t.starter;
+   pressure+=t.pressure;
+   answers+=t.response;
+   follow+=t.follow;
+   heavy+=t.burden;
   }
   // A lone weak Normal Summon is not a reliable plan for the next turn.
   if(starts&&pressure&&follow>=Math.min(2,size)&&
@@ -155,9 +177,12 @@ export function buildDeck(run,character,cards,relics={},style=styles[0],locks=[]
  const options=pool.filter(x=>!locked.has(x.i)&&legal(x,reserved));
  const available=[...pinned,...options],themes=themeKeys(available);
  const names=new Set(available.map(x=>x.c.name));
+ const activeRelics=run.challenge_level===-1?[]:[...(run.artifacts||[]),run.mirror_copy];
  for(const x of available){
   x.live=supportedEffect(x,available);
-  x.base+=survivalValue(x,run.lp)*.5;
+  x.base+=survivalValue(x,run.lp,run.round,activeRelics)*.75;
+  if(x.starter&&!x.warning&&x.c.atk>=1800)x.base+=.8;
+  if(run.lp<=2500&&(x.upkeep||['Dark Elf','Jirai Gumo'].includes(x.c.name)))x.base-=3;
   if(!x.live)x.base-=x.effectValue+1;
  }
  const plan=makePlanner(run,available,legal,include,extras);
@@ -177,7 +202,7 @@ export function buildDeck(run,character,cards,relics={},style=styles[0],locks=[]
  const complete=pieces.every(n=>names.has(n));
  const supported=styles.slice(1).filter(s=>{
   if(s==='Archetype')return themes.length;
-  if(s==='Burn'||s==='Deck Out')return sum(available,x=>s==='Burn'?x.burn:x.mill)>=2;
+  if(s==='Burn'||s==='Deck Out')return sum(available,x=>s==='Burn'?x.burn&&!x.narrow:x.mill)>=2;
   if(s==='Combo')return complete||routes.length||seed.extra.length||available.some(x=>!x.extra&&x.refs.some(n=>names.has(n)));
   return true;
  });
@@ -231,6 +256,7 @@ export function buildDeck(run,character,cards,relics={},style=styles[0],locks=[]
      state=next;deck=state.main;
     }
     if(deck.length<targetSize)continue;
+    if((mode==='Burn'||mode==='Deck Out')&&sum(deck,x=>(mode==='Burn'?x.burn&&!x.narrow:x.mill)&&supportedEffect(x,deck))<2)continue;
     const quality=sum(deck,x=>x.base-(x.live&&!supportedEffect(x,deck)?x.effectValue+1:0)+(x.refs.some(n=>chosen.has(n))?1.5:x.refs.length?-1:0)
       +(x.burn&&mode==='Burn'||x.mill&&mode==='Deck Out'?1:0)
       +(theme&&x.tags.includes(theme) ? .45 : 0))/targetSize;
@@ -269,11 +295,13 @@ export function buildDeck(run,character,cards,relics={},style=styles[0],locks=[]
    catch(e){if(!e.message.startsWith('Not enough legal'))throw e}
   }
  }
+ if(!best&&(style==='Burn'||style==='Deck Out'))throw Error('Too few matching cards in a legal deck. Try Best Available or another style.');
  if(!best)throw Error('Not enough legal Main Deck cards with verified support. Try unlocking cards or building manually.');
  if(sizeMode==='Automatic'){
   const reserve=drawReserve(winner.main,relics.hand,run,best.mode);
   const limit=Math.min(ceiling,targetSize+Math.max(6,Math.ceil(minimum/4),Math.min(14,reserve)));
   winner=expand(winner,options,plan,limit,combos,reliability,relics.hand,best,run,ceiling);
+  winner=protectReserve(winner,options,plan,ceiling,relics.hand,best,run);
  }
  const final=winner.main,all=final.concat(winner.extra);
  best.metrics=metrics(final,winner.extra,best.rate);
@@ -305,7 +333,7 @@ function expand(state,options,plan,limit,combos,reliability,hand,best,run,deckCa
   const added=main.length-initial;
   // An extra card which immediately draws another gives little protection.
   const spent=main.reduce((n,x)=>n+depletion(x),0)-demand;
-  const sustain=Math.min(buffer,added-.75*spent)*(reserve>=4?2.65:1.8);
+  const sustain=Math.min(buffer,added-.75*spent)*(reserve>=4?2.95:2.05);
   const bodies=sum(main,x=>x.starter),answers=sum(main,x=>x.disrupt||x.guard);
   const balance=Math.min(bodies,Math.ceil(initial*.33))+Math.min(answers,Math.ceil(initial*.2));
   const quality=sum(main,x=>x.base+.25*x.style[best.mode]-(x.live&&!supportedEffect(x,all)?x.effectValue+1:0))/main.length;
@@ -323,7 +351,7 @@ function expand(state,options,plan,limit,combos,reliability,hand,best,run,deckCa
    const cap=combos&&(x.extra||x.refs.length||x.support.length)?deckCap:limit;
    const trial=plan(state,[x],cap);
    if(!trial||trial.main.length===state.main.length)continue;
-   if(trial.main.slice(state.main.length).some(y=>!supportedEffect(y,trial.main)))continue;
+   if(trial.main.slice(state.main.length).some(y=>y.narrow||y.selfDestruct||y.fragile||!supportedEffect(y,trial.main)))continue;
    const gain=value(trial)-current-redundancy(x,state.main)*.65;
    if(gain<-.8)continue;
    const opening=consistency(trial.main.slice().sort((a,b)=>a.i-b.i),hand,trial.extra,run);
@@ -334,6 +362,41 @@ function expand(state,options,plan,limit,combos,reliability,hand,best,run,deckCa
   }
   if(!next)break;
   state=next;best.rate=rate;best.score+=top;current=value(state);
+ }
+ return state;
+}
+
+// Recheck the actual deck after expansion. A repeated draw or excavation
+// can outpace the opening estimate, especially in a defensive stalemate.
+function protectReserve(state,options,plan,cap,hand,best,run){
+ const initial=state.main;
+ if(initial.length>=cap)return state;
+ const stall=initial.some(x=>stallsOwnAttack(x,initial));
+ const fast=initial.filter(x=>['Reasoning','Monster Gate','Magical Merchant','Des Lacooda',
+  'Royal Magical Library','Heart of the Underdog'].includes(x.c.name)).length;
+ const shortfall=drawReserve(initial,hand,run,best.mode);
+ if(initial.length>=40&&!shortfall)return state;
+ if(!stall&&!(fast&&(shortfall>=4||fast>=2)))return state;
+
+ // Prefer an out to a stalled field. Never add a package just to pad
+ // the count or relax the opening threshold cumulatively across additions.
+ const floor=best.rate-3;
+ const defensive=new Set(['Needle Worm','Magician of Faith','Kuriboh','Penguin Soldier','Gale Lizard',
+  'Wall of Illusion','Dark Jeroid','Nimble Momonga','Giant Germ','Spirit Reaper']);
+ const candidates=options.filter(x=>!x.extra&&!x.warning&&!x.narrow&&!x.needs&&!x.tribute&&
+  !initial.includes(x)&&depletion(x)<=0&&supportedEffect(x,initial)&&
+  (x.disrupt||x.starter&&(x.c.atk>=1400||x.c.defense>=1800||defensive.has(x.c.name)))&&!stallsOwnAttack(x,initial))
+  .sort((a,b)=>(b.base+2*b.disrupt)-(a.base+2*a.disrupt));
+ const limit=Math.min(cap,initial.length+Math.min(4,Math.max(2,Math.ceil(shortfall/3))));
+ for(const x of candidates){
+  if(state.main.length>=limit)break;
+  if(!legal(x,state.used))continue;
+  const trial=plan(state,[x],state.main.length+1);
+  if(!trial||trial.extra.length!==state.extra.length)continue;
+  const rate=consistency(trial.main.slice().sort((a,b)=>a.i-b.i),hand,trial.extra,run);
+  if(rate<floor||!plan(trial,trial.main.concat(trial.extra),cap,false,true))continue;
+  state=trial;
+  best.rate=rate;
  }
  return state;
 }

@@ -152,8 +152,14 @@ export function fieldNames(x){
  return [];
 }
 
+function partner(x){
+ if(type(x,1024))return 'a compatible Union partner';
+ if(x.c.name==='Armor Exe')return 'a Spell Counter source';
+ if(x.c.name==='Archfiend General')return 'Pandemonium';
+}
 export function dependencyKinds(x){
  const n=x.c.name,kinds=[];
+ if(partner(x))kinds.push(partner(x));
  if(x.extra)kinds.push('Extra Deck recipe');
  if(ritual(x))kinds.push('Ritual pair');
  if(spell(x))kinds.push('Fusion target');
@@ -307,6 +313,9 @@ export function makePlanner(run,available,legal,include,extraLimit){
      return;
     }
     if(type(x,0x4000))fail('Tokens cannot start in the deck.');
+    const label=partner(x);
+    const materialOnly=name==='Y-Dragon Head'&&extra.some(y=>y.c.name==='YZ-Tank Dragon');
+    if(label&&!materialOnly)for(const test of x.effects)pick(test,label);
     for(const n of Object.hasOwn(required,name)?required[name]:[])pick(y=>named(y,n),n);
     if(Object.hasOwn(tests,name)){
      const target=pick(tests[name],'a compatible target');

@@ -56,7 +56,7 @@ function evaluator(run,data,card,cart,character){
   const withDeck=routes(equipped),withPool=routes(pool);
   let best={value:0},benefits=0;
   for(const x of added){
-   if(!supportedEffect(x,equipped))continue;
+   if(x.narrow||x.selfDestruct||!supportedEffect(x,equipped))continue;
    const now=withDeck(x);
    const plan=now||withPool(x);
    if(!plan)continue;
@@ -144,12 +144,15 @@ function testPack(samples,before,run,data,card,character,basket){
   if(used)hits++;
   count+=used;
  }
- return {factor:Math.sqrt(hits/samples.length),reason:hits+' of '+samples.length+' sample packs made the test deck · '+(count/samples.length).toFixed(1)+' cards per pack on average. Pulls vary.'};
+ // A pack which repeatedly upgrades several slots is often a better
+ // first purchase than a single which those upgrades would replace.
+ const depth=Math.min(1.35,1+Math.max(0,count/samples.length-1)*.15);
+ return {factor:depth*Math.sqrt(hits/samples.length),reason:hits+' of '+samples.length+' sample packs made the test deck · '+(count/samples.length).toFixed(1)+' cards per pack on average. Pulls vary.'};
 }
 
 // Use the same pool order, copy identities, opening size and relic weights as
 // the editor. Random pack contents are unknown and cannot be banked as support.
-function forecast(run,data,card,character,basket){
+function forecast(run,data,card,character,basket,draw=[]){
  const pool=run.pool.slice(),artifacts=[...run.artifacts];
  for(const i of basket){
   const item=run.shop[i];
@@ -157,6 +160,7 @@ function forecast(run,data,card,character,basket){
   pool.push(...singles(item));
   if(item.kind==='artifact')artifacts.push(item.id);
  }
+ pool.push(...draw);
  try{
   const build=buildDeck({...run,pool,artifacts},character,pool.map(card),data);
   return {...build,pool};
@@ -187,19 +191,56 @@ function verifyChoice(before,after,items,card,rank){
  return 'Fits the expanded deck.';
 }
 
+// Protect each suggested single (including both halves of a pair) against
+// later replacements. Existing cart choices belong to the player.
+function retainsSingles(indices,cartSize,run,data,card,character,preview){
+ const slots=[],packs=[];
+ let at=run.pool.length;
+ for(const [pos,i] of indices.entries()){
+  const item=run.shop[i];
+  if(item.sold)continue;
+  const count=singles(item).length;
+  if(pos>=cartSize&&count)slots.push([at,at+count]);
+  at+=count;
+  if(data.samples?.[i]?.length)packs.push(data.samples[i]);
+ }
+ if(!slots.length)return true;
+ // A pack already in the cart may have no preview data. Open it before committing to singles.
+ if(indices.slice(0,cartSize).some(i=>run.shop[i].kind==='pack'&&!run.shop[i].sold&&!data.samples?.[i]?.length))return false;
+ const retains=build=>build&&slots.every(([a,b])=>build.selected.some(i=>i>=a&&i<b));
+ const before=preview(indices);
+ if(!retains(before))return false;
+ if(!packs.length)return true;
+ const rounds=Math.min(4,...packs.map(p=>p.length));
+ let misses=0;
+ for(let k=0;k<rounds;k++){
+  const draw=packs.flatMap(p=>p[Math.floor(k*p.length/rounds)]);
+  const after=forecast(run,data,card,character,indices,draw);
+  if(!retains(after)&&++misses>rounds/4)return false;
+  if(k+1-misses>=Math.ceil(rounds*.75))return true;
+ }
+ return true;
+}
+
 export function rankOffers(run,data,card,cart=[],character={}){
  if(!data.stock)return [];
- const forecasts=new Map();
+ // Unopened packs do not change the deterministic deck or card inventory.
+ // Cache only for this invocation so a cart edit or restock starts fresh.
+ const forecasts=new Map(),evaluators=new Map();
+ const known=indices=>indices.filter(i=>run.shop[i].kind!=='pack');
  const preview=indices=>{
-  const key=indices.join(',');
+  const key=known(indices).join(',');
   if(!forecasts.has(key))forecasts.set(key,forecast(run,data,card,character,indices));
   return forecasts.get(key);
  };
  const stock=new Set(data.stock),result=[],basket=[...cart];
  let {budget,blocked}=data;
  while(stock.size&&result.length<3){
-  const evaluate=evaluator(run,data,card,basket,character);
   const eligible=[...stock].filter(i=>run.shop[i].price<=budget&&(!blocked||run.shop[i].greed));
+  if(!eligible.length)break;
+  const inventory=known(basket),key=inventory.join(',');
+  if(!evaluators.has(key))evaluators.set(key,evaluator(run,data,card,inventory,character));
+  const evaluate=evaluators.get(key);
   const choices=[];
   function offer(indices,fit){
    const price=total(indices,i=>run.shop[i].price);
@@ -245,6 +286,7 @@ export function rankOffers(run,data,card,cart=[],character={}){
     if(!why)continue;
     candidate.reason=(items.length>1?'Buy together · ':'')+why;
    }
+   if(!retainsSingles(basket.concat(candidate.indices),cart.length,run,data,card,character,preview))continue;
    top=candidate;break;
   }
   if(!top)break;

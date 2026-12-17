@@ -23,11 +23,45 @@ class AdviceTest(unittest.TestCase):
                               dict(kind='artifact',id='dragon',price=40),
                               dict(kind='pack',id='EN-LOB',price=35)])
 
+    def test_damage_sources_and_starters(self):
+        from deck_advice import Deck
+        names = ['Spear Dragon', 'Card of Demise', 'Magic Cylinder', 'Ookazi',
+                 'Armor Exe', 'Nuvia the Wicked', 'Boar Soldier']
+        deck = Deck(dict(self.run, pool=[g.BY_NAME[n]['id'] for n in names],
+                         selected=list(range(len(names)))))
+        self.assertEqual(deck.roles['burn'], 2)
+        self.assertEqual(deck.starters, 1)
+
     def picks(self, visible=(0,1,2,3), cart=()):
         before = deepcopy(self.run)
         result = suggest(self.run,dict(source='shop',visible=visible,cart=cart),{})
         self.assertEqual(before,self.run)
         return [r['index'] for r in result]
+
+    def test_late_recovery(self):
+        from deck_advice import Deck
+        def score(key, **changes):
+            run = dict(self.run, round=6, lp=1300)
+            run.update(changes)
+            return Deck(run).relic(key, (False,0))[0]
+        self.assertGreater(score('ankh'), score('scarab'))
+        self.assertGreater(score('phoenix_rebirth'), score('cursed_blood_crown'))
+        self.assertLessEqual(score('scarab', round=8), 0)
+        self.assertLessEqual(score('ankh', artifacts=['cursed_glass_treasury']), 0)
+        self.assertLessEqual(score('spring', artifacts=['cursed_reversed_remedy']), 0)
+        self.assertLessEqual(score('spring', artifacts=['cursed_zombies_bargain']), 0)
+
+    def test_final_act_tradeoffs(self):
+        from deck_advice import Deck
+        late = Deck(dict(self.run, round=6, lp=1800))
+        mid = Deck(dict(self.run, round=3, lp=1800))
+        for key in ('cursed_golden_grave', 'cursed_blood_toll', 'cursed_blind_fortune'):
+            self.assertLess(late.relic(key, (False,0))[0], mid.relic(key, (False,0))[0])
+        healthy = Deck(dict(self.run, round=6, lp=8000))
+        self.assertGreater(healthy.relic('cursed_premature_triumph', (False,0))[0],
+                           late.relic('cursed_premature_triumph', (False,0))[0])
+        offer = dict(self.run, round=6, lp=1800, cursed_offer=dict(options=['cursed_golden_grave','cursed_warriors_vow']))
+        self.assertEqual(suggest(offer,dict(source='cursed_offer'),{})[0]['key'], 'cursed_warriors_vow')
 
     def test_budget_and_sold(self):
         self.run['shop'][0]['sold'] = True

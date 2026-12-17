@@ -1,5 +1,6 @@
 // Requirements use physical copies. Only conditions on our own cards are hard gates.
 // Opponent triggers and optional effects are kept separate in the catalogue audit.
+import {dealsDamage} from './card-effects.js';
 const rules=new Map();
 function add(names,label,test,count=1,ideal=4,zone='field'){
  for(const name of names.split('|')){
@@ -99,7 +100,7 @@ add('Magical Hats','other spells or traps',c=>!monster(c),2,4,'deck');
 add('Cost Down|Mausoleum of the Emperor','tribute monster',c=>main(c)&&level(c)>4&&!/cannot be normal summoned/i.test(c.desc));
 add('Precious Cards from Beyond','two-tribute monster',c=>main(c)&&level(c)>6&&!/cannot be normal summoned/i.test(c.desc));
 add('Battle-Scarred','Archfiend with upkeep',c=>main(c)&&/Archfiend/.test(c.name)&&/pay/i.test(c.desc));
-add('Dark Room of Nightmare','effect damage source',c=>c.name!=='Dark Room of Nightmare'&&/inflict .*damage.*opponent/i.test(c.desc));
+add('Dark Room of Nightmare','effect damage source',c=>c.name!=='Dark Room of Nightmare'&&dealsDamage(c));
 add('Dice Re-Roll','dice roll',c=>/roll .*?(?:die|dice)/i.test(c.desc)&&c.name!=='Dice Re-Roll');
 add('Spell Shield Type-8|Cursed Seal of the Forbidden Spell|Double Spell','other Spell',c=>c.data.type&2);
 add('Return from the Different Dimension|Dimension Fusion|Dimension Distortion|Chaos End|Chaos Greed|Miracle Dig','banishing effect',c=>/banish|remove .*from play/i.test(c.desc)&&!/^(Return from the Different Dimension|Dimension Fusion|Dimension Distortion|Chaos End|Chaos Greed|Miracle Dig)$/.test(c.name));

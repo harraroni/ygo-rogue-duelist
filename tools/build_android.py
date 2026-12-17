@@ -24,6 +24,8 @@ def sync():
  generate()
  WEB.mkdir(exist_ok=True)
  (WEB/'replay-version.js').write_text('export const replayVersion='+json.dumps((ROOT/'VERSION').read_text().strip())+';\n',encoding='utf8')
+ damage=json.loads((ROOT/'data/effect-damage.json').read_text(encoding='utf8'))
+ (WEB/'effect-damage.js').write_text('export const damage=new Set('+json.dumps(damage,indent=2)+');\n',encoding='utf8')
  champion_ids=json.loads((ROOT/'data/champion-ultra.json').read_text(encoding='utf8'))['cards']
  (WEB/'champion-cards.js').write_text('export const championCards='+json.dumps(champion_ids)+';\n',encoding='utf8')
  system_strings={}
